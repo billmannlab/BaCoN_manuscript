@@ -1,14 +1,13 @@
 ## ---- gene pair set coordinates ----
 
 .fpath <- file.path(cache, str_c(.dm, "_gene_set_coordinates"))
-mkdir(.fpath)
+dir.create(.fpath, FALSE, TRUE)
 
 
-default_template <- empty_array(list(expression_genes, chronos_genes), F)
-complete_template <- empty_array(
-  list(colnames(gene_expression_complete), colnames(chronos_complete)),
-  F
-)
+default_template <- array(FALSE, c(length(expression_genes), length(chronos_genes)),
+                          list(expression_genes, chronos_genes))
+complete_template <- array(FALSE, c(length(colnames(gene_expression_complete)), length(colnames(chronos_complete))),
+                           list(colnames(gene_expression_complete), colnames(chronos_complete)))
 
 
 # Default sets
@@ -17,7 +16,7 @@ for (.n in names(paralog_pairs)) {
   message(.n)
   .d <- {
     x <- default_template
-    x[coords_of_pairs(x, paralog_pairs[[.n]]$sorted_pair)] <- T
+    x[coords_of_pairs(x, paralog_pairs[[.n]]$sorted_pair)] <- TRUE
     x
   } %>%
     cacheR(
@@ -37,14 +36,14 @@ for (.n in names(important_pairs_default)) {
   message(.n)
   .d <- {
     x <- default_template
-    x[coords_of_pairs(x, important_pairs_default[[.n]])] <- T
+    x[coords_of_pairs(x, important_pairs_default[[.n]])] <- TRUE
     x
   } %>%
     cacheR(
       str_c(
         "gene_set_coordinates_default",
         .n,
-        l(important_pairs_default[[.n]]),
+        length(important_pairs_default[[.n]]),
         "pairs",
         sep = "_"
       ),
@@ -59,7 +58,7 @@ for (.n in names(paralog_pairs)) {
   message(.n)
   .d <- {
     x <- complete_template
-    x[coords_of_pairs(x, paralog_pairs[[.n]]$sorted_pair)] <- T
+    x[coords_of_pairs(x, paralog_pairs[[.n]]$sorted_pair)] <- TRUE
     x
   } %>%
     cacheR(
@@ -79,14 +78,14 @@ for (.n in names(important_pairs_complete)) {
   message(.n)
   .d <- {
     x <- complete_template
-    x[coords_of_pairs(x, important_pairs_complete[[.n]])] <- T
+    x[coords_of_pairs(x, important_pairs_complete[[.n]])] <- TRUE
     x
   } %>%
     cacheR(
       str_c(
         "gene_set_coordinates_complete",
         .n,
-        l(important_pairs_complete[[.n]]),
+        length(important_pairs_complete[[.n]]),
         "pairs",
         sep = "_"
       ),

@@ -1,6 +1,6 @@
 ## ---- figure 1 plots ----
 
-mkdir(file.path(fig_directory, "figure_1"))
+dir.create(file.path(fig_directory, "figure_1"), FALSE, TRUE)
 
 # Coexpression example CDS1 - CDS2
 
@@ -18,7 +18,7 @@ mkdir(file.path(fig_directory, "figure_1"))
     stroke = 0.2,
     size = 2
   ) +
-  geom_smooth(method = "lm", color = "black", se = F) +
+  geom_smooth(method = "lm", color = "black", se = FALSE) +
   geom_text(aes(4.5, -0.65, label = .cor)) +
   scale_x_continuous(expand = c(0, 0)) +
   scale_y_continuous(limits = c(-1, NA)) +
@@ -39,7 +39,7 @@ plotsaver(file.path(fig_directory, "figure_1"), "fig1b", 3, 3)
 ))
 .d <- .d[sample(1:.N, 100000), .(PCC = reference)]
 
-.top_100_pcc <- 0.5202841 # sort(CvE_PCC, decreasing = T)[100]
+.top_100_pcc <- 0.5202841 # sort(CvE_PCC, decreasing = TRUE)[100]
 .n_pairs <- 147 # round(length(CvE_PCC)/1e6, 0)
 
 pcc_histogram <- .d %>%
@@ -73,11 +73,11 @@ bias_coexpression <- list()
 for (.b_gene in c("CDS2", "CHMP4B")) {
   #find genes with interacting with biased genes in top 100 predictions
   .d <- results$all_predictions_23Q2[id == str_c("23Q2_default_CvE_PCC")][
-    order(score, pcc_reference, decreasing = T)
+    order(score, pcc_reference, decreasing = TRUE)
   ][1:100]
   .genes <- .d[effect_gene == .b_gene, unique(expression_gene)]
 
-  .array <- empty_array(list(.lineages, .genes), 0)
+  .array <- array(0, c(length(.lineages), length(.genes)), list(.lineages, .genes))
 
   for (.l in .lineages) {
     for (.g in .genes) {
@@ -85,7 +85,7 @@ for (.b_gene in c("CDS2", "CHMP4B")) {
         rownames(gene_expression),
         covariates[lineage == .l, cell_line]
       )
-      .array[.l, .g] <- mean(gene_expression[cl_oi, .g], na.rm = T)
+      .array[.l, .g] <- mean(gene_expression[cl_oi, .g], na.rm = TRUE)
     }
   }
 
@@ -181,8 +181,8 @@ for (.b_gene in c("CDS2", "CHMP4B")) {
       gene_expression[cl_subset_default, intersect(goi, expression_genes)],
       use = pco
     )
-    cormat[which(lower.tri(cormat, diag = T))] <- NA
-    x <- data.table(which(!is.na(cormat), arr.ind = T), cormat[!is.na(cormat)])
+    cormat[which(lower.tri(cormat, diag = TRUE))] <- NA
+    x <- data.table(which(!is.na(cormat), arr.ind = TRUE), cormat[!is.na(cormat)])
     x <- x[, .(
       gene1 = rownames(cormat)[row],
       gene2 = colnames(cormat)[col],
@@ -190,7 +190,7 @@ for (.b_gene in c("CDS2", "CHMP4B")) {
       set = .n
     )]
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   Reduce(bind_rows, .)
 
@@ -230,12 +230,12 @@ plotsaver(file.path(fig_directory, "figure_1"), "fig1f", 2.5, 5)
   c("predictions", "network")
 )
 
-.d$predictions[, coexpressed := F][
+.d$predictions[, coexpressed := FALSE][
   effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
   coexpressed := flag_coex(expression_gene),
   by = effect_gene
 ]
-.d$network[, coexpressed := F][
+.d$network[, coexpressed := FALSE][
   effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
   coexpressed := flag_coex(expression_gene),
   by = effect_gene

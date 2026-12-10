@@ -109,7 +109,7 @@ results$IDs_23Q2$random_cell_line_subsets <- c(
         name = .n[[.]]
       )
     },
-    simplify = F
+    simplify = FALSE
   ),
   list(data.table(
     id = str_c("23Q2", "default_CvE", names(.n), sep = "_"),
@@ -148,7 +148,7 @@ results$IDs_23Q2$dynamic_gene_space <- sapply(
       name = .n[[.]]
     )
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   rbindlist()
 
@@ -160,7 +160,7 @@ results$IDs_23Q2$other_correction_factors <- sapply(
       name = str_c("PCC + BaCoN (correction factor ", .cf, ")")
     )
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   rbindlist()
 

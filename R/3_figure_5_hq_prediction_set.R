@@ -104,7 +104,7 @@ fig5_data$linreg_all_scores <- lm_matrix_lineage_complete %>%
 fig5_data$linreg_all_scores[, `:=`(pcc_reference = as.vector(CvE_PCC))]
 
 fig5_data$linreg_all_scores <- fig5_data$linreg_all_scores[
-  order(mlog10_pval, pcc_reference, decreasing = T)
+  order(mlog10_pval, pcc_reference, decreasing = TRUE)
 ]
 
 fig5_data$linreg_all_scores[, `:=`(
@@ -151,10 +151,10 @@ fig5_data$FDR_cutoff_lines <- c(
     \(.fdr) {
       fig5_data$linreg_FDR_comparison[
         FDR <= .fdr,
-        .(facet = "FDR", FDR = .fdr, mlog10_pval = min(mlog10_pval, na.rm = T))
+        .(facet = "FDR", FDR = .fdr, mlog10_pval = min(mlog10_pval, na.rm = TRUE))
       ]
     },
-    simplify = F
+    simplify = FALSE
   ),
   sapply(
     c(0.05, 0.1, 0.2),
@@ -164,11 +164,11 @@ fig5_data$FDR_cutoff_lines <- c(
         .(
           facet = "FDR_BH",
           FDR = .fdr,
-          mlog10_pval = min(mlog10_pval, na.rm = T)
+          mlog10_pval = min(mlog10_pval, na.rm = TRUE)
         )
       ]
     },
-    simplify = F
+    simplify = FALSE
   ),
   sapply(
     c(0.05, 0.1, 0.2),
@@ -178,11 +178,11 @@ fig5_data$FDR_cutoff_lines <- c(
         .(
           facet = "FDR_bonf",
           FDR = .fdr,
-          mlog10_pval = min(mlog10_pval, na.rm = T)
+          mlog10_pval = min(mlog10_pval, na.rm = TRUE)
         )
       ]
     },
-    simplify = F
+    simplify = FALSE
   )
 ) %>%
   rbindlist()
@@ -279,7 +279,7 @@ plotsaver(
 # for reviewer response
 
 for (.top in c(100, 1000)) {
-  fig5_data$linreg_FDR_comparison[, coexpressed := F][
+  fig5_data$linreg_FDR_comparison[, coexpressed := FALSE][
     effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
     coexpressed := flag_coex(expression_gene),
     by = effect_gene
@@ -400,7 +400,7 @@ plotsaver(
   results$hq_predictions_23Q2_fdr_0.5,
   .d,
   by = "sorted_pair",
-  all.x = T
+  all.x = TRUE
 )
 
 
@@ -486,7 +486,7 @@ for (.c1 in chromosomes_oi) {
         m = .all_bufferings,
         k = 1000,
         n = gene_space - .all_bufferings,
-        lower.tail = F
+        lower.tail = FALSE
       )
     )
   }
@@ -628,7 +628,7 @@ for (.fdr in c(0.1, 0.2, 0.5)) {
     m = whites_in_urn, # white balls in urn
     k = draws - whites_drawn, # black balls drawn
     n = (urn_size - whites_in_urn), # black balls in urn
-    lower.tail = lower.tail, # lower.tail = T tests for depletion, lower.tail = F tests for enrichment
+    lower.tail = lower.tail, # lower.tail = TRUE tests for depletion, lower.tail = FALSE tests for enrichment
   ),
   by = .I
 ][,
@@ -765,8 +765,8 @@ dev.off()
       end1 = end
     )],
     by = "gene1",
-    all.x = T,
-    sort = F
+    all.x = TRUE,
+    sort = FALSE
   ) %>%
   merge(
     gene_database[, .(
@@ -776,8 +776,8 @@ dev.off()
       end2 = end
     )],
     by = "gene2",
-    all.x = T,
-    sort = F
+    all.x = TRUE,
+    sort = FALSE
   )
 
 .d <- .d[, .(

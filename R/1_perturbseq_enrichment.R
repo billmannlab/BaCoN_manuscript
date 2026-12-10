@@ -30,7 +30,7 @@ DM_PCC <- readRDS(file.path(perturbseq_filepath, "DM_PCC.rds"))
 ## ---- angela functions ----
 
 z_normalize <- \(x) {
-  res <- (x - mean(x, na.rm = T)) / sd(x, na.rm = T)
+  res <- (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
   return(res)
 }
 
@@ -51,7 +51,7 @@ TopPredEnrichment <- \(NE, TPP = TPP_BaCoN, th) {
     NE,
     varnames = c("expression_gene", "effect_gene"),
     value.name = "z_score",
-    as.is = T
+    as.is = TRUE
   ) %>%
     left_join(
       TPP[, c("expression_gene", "effect_gene", "score")],
@@ -65,7 +65,7 @@ TopPredEnrichment <- \(NE, TPP = TPP_BaCoN, th) {
   n <- sum(!is.na(df$z_score) & df$z_score < th)
   k <- sum(!is.na(df$score))
 
-  result <- phyper(q - 1, m, n, k, lower.tail = F)
+  result <- phyper(q - 1, m, n, k, lower.tail = FALSE)
   print(str_c(
     q,
     " of the top predicted BaCoN pairs also have PS z-score of > ",
@@ -99,8 +99,8 @@ TopPredEnrichment_DM <- \(x, th) {
     mat_norm_overlap,
     varnames = c("expression_gene", "effect_gene"),
     value.name = "z_score",
-    as.is = T,
-    na.rm = T
+    as.is = TRUE,
+    na.rm = TRUE
   )
 
   sorted_gene_pairs <- apply(
@@ -114,11 +114,11 @@ TopPredEnrichment_DM <- \(x, th) {
     left_join(TPP_BaCoN[, c("sorted_pair", "score")], by = "sorted_pair")
 
   q <- sum(!is.na(df$score) & df$z_score > th)
-  m <- sum(mat_norm > th, na.rm = T)
-  n <- sum(mat_norm < th, na.rm = T)
+  m <- sum(mat_norm > th, na.rm = TRUE)
+  n <- sum(mat_norm < th, na.rm = TRUE)
   k <- sum(!is.na(df$score))
 
-  result <- phyper(q - 1, m, n, k, lower.tail = F)
+  result <- phyper(q - 1, m, n, k, lower.tail = FALSE)
 
   print(str_c(
     q,

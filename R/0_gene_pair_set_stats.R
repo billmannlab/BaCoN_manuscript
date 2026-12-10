@@ -2,7 +2,7 @@
 
 .fpath1 <- file.path(cache_filepath, str_c(.dm, "_gene_set_coordinates"))
 .fpath2 <- file.path(cache_filepath, str_c(.dm, "_gene_pair_set_stats"))
-mkdir(.fpath2)
+dir.create(.fpath2, FALSE, TRUE)
 
 gene_pair_set_stats <- list()
 
@@ -29,7 +29,7 @@ for (.n in names(paralog_pairs)) {
         ncol = ncol(x),
         gene_pair_set = .n,
         gene_pair_set_size = .set_size,
-        hits = sum(x, na.rm = T)
+        hits = sum(x, na.rm = TRUE)
       )
     } %>%
       cacheR(str_c("gene_pair_set_stats", .s, .n, sep = "_"), .fpath2)
@@ -52,10 +52,10 @@ for (.n in names(paralog_pairs)) {
               ncol = ncol(x2),
               gene_pair_set = .n,
               gene_pair_set_size = .set_size,
-              hits = sum(x2, na.rm = T)
+              hits = sum(x2, na.rm = TRUE)
             )
           },
-          simplify = F
+          simplify = FALSE
         ) %>%
         rbindlist() %>%
         cacheR(
@@ -77,7 +77,7 @@ for (.n in names(paralog_pairs)) {
 
 for (.n in names(important_pairs_default)) {
   message(.s, ", ", .n)
-  .set_size <- l(important_pairs_default[[.n]])
+  .set_size <- length(important_pairs_default[[.n]])
   gene_pair_set_stats[[str_c(.s, "_", .n)]] <- {
     x <- readRDS(file.path(
       .fpath1,
@@ -90,7 +90,7 @@ for (.n in names(important_pairs_default)) {
       ncol = ncol(x),
       gene_pair_set = .n,
       gene_pair_set_size = .set_size,
-      hits = sum(x, na.rm = T)
+      hits = sum(x, na.rm = TRUE)
     )
   } %>%
     cacheR(str_c("gene_pair_set_stats", .s, .n, sep = "_"), .fpath2)
@@ -102,7 +102,7 @@ for (.n in names(important_pairs_default)) {
 
 for (.n in names(important_pairs_complete)) {
   message(.s, ", ", .n)
-  .set_size <- l(important_pairs_complete[[.n]])
+  .set_size <- length(important_pairs_complete[[.n]])
   gene_pair_set_stats[[str_c(.s, "_", .n)]] <- {
     x <- readRDS(file.path(
       .fpath1,
@@ -115,7 +115,7 @@ for (.n in names(important_pairs_complete)) {
       ncol = ncol(x),
       gene_pair_set = .n,
       gene_pair_set_size = .set_size,
-      hits = sum(x, na.rm = T)
+      hits = sum(x, na.rm = TRUE)
     )
   } %>%
     cacheR(str_c("gene_pair_set_stats", .s, .n, sep = "_"), .fpath2)

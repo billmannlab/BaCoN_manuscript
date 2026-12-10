@@ -34,7 +34,7 @@ for (.chr in ucsc_cytobands[, unique(chr)]) {
 
 gene_database_with_ncRNA <- gene_database_with_ncRNA[
   class %in% c("protein_coding", "lncRNA", "miRNA", "snRNA", "ncRNA"),
-  .(start = median(start, na.rm = T), end = median(end, na.rm = T)),
+  .(start = median(start, na.rm = TRUE), end = median(end, na.rm = TRUE)),
   by = .(class, chromosome, strand, arm, symbol, geneid)
 ]
 
@@ -89,7 +89,7 @@ goi <- sapply(
   \(.n) {
     gene_database_with_ncRNA[class %in% goi[[.n]], get("symbol")]
   },
-  simplify = F
+  simplify = FALSE
 )
 
 goi$protein_coding_expressed <- intersect(
@@ -118,7 +118,7 @@ ge_with_RNAs <- ge_with_RNAs_complete[, expression_genes_with_ncRNA]
 )
 ge_with_RNAs <- ge_with_RNAs[.cl_intersect, ]
 
-if (T) {
+if (TRUE) {
   .pcc_bacon <- BaCoN_pipeline(
     expression_matrix = x1,
     effect_matrix = x2,
@@ -129,7 +129,7 @@ if (T) {
     )
   )
 
-  .pred <- T
+  .pred <- TRUE
   if (.pred) {
     evaluation_routine(
       .pcc_bacon,
@@ -161,7 +161,7 @@ if (.pred) {
     )
   )
 
-  if (T) {
+  if (TRUE) {
     evaluation_routine(
       .pcc_bacon,
       instructions = list(

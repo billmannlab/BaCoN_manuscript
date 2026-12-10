@@ -25,7 +25,7 @@ get_ucsc_cytobands <- function(version = "hg38") {
     )
   ]
   ucsc_cytobands <- ucsc_cytobands[,
-    .(start = min(start, na.rm = T), end = max(end, na.rm = T)),
+    .(start = min(start, na.rm = TRUE), end = max(end, na.rm = TRUE)),
     by = .(chr, arm)
   ]
 

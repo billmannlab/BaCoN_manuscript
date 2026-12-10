@@ -4,7 +4,7 @@
   cache,
   str_c(.dm, "_random_subsets_linear_regression_", .tag)
 )
-mkdir(.fpath)
+dir.create(.fpath, FALSE, TRUE)
 
 # Start jobs
 
@@ -60,8 +60,8 @@ for (.ss in names(cl_subsets$random)) {
     ),
     .tag = tag,
     .coords_to_compute = .pcc_m >=
-      (mean(.pcc_m, na.rm = T) +
-        sd(.pcc_m, na.rm = T)),
+      (mean(.pcc_m, na.rm = TRUE) +
+        sd(.pcc_m, na.rm = TRUE)),
     .fpath = file.path(
       cache2,
       "linear_regression_random_subsets_eff1_exp2.lineage_z_score_th_1",

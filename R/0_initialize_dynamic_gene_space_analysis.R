@@ -14,12 +14,12 @@ dynamic_range_combinations <- list(
             gene_expression_complete[cl_subset_default, ] >= 3,
             2,
             sum,
-            na.rm = T
+            na.rm = TRUE
           ) >=
             .e_th
         ))
       },
-      simplify = F
+      simplify = FALSE
     )
   ),
   chronos_gene_sets = data.table(
@@ -31,7 +31,7 @@ dynamic_range_combinations <- list(
           which(apply(abs(chronos_complete) > .c_th, 2, sum) >= 30)
         )
       },
-      simplify = F
+      simplify = FALSE
     )
   )
 )
@@ -48,14 +48,14 @@ dynamic_range_combinations <- dynamic_range_combinations$all_combinations %>%
   merge(
     dynamic_range_combinations$expression_gene_sets,
     by = "exp_th",
-    all.x = T
+    all.x = TRUE
   ) %>%
-  merge(dynamic_range_combinations$chronos_gene_sets, by = "chr_th", all.x = T)
+  merge(dynamic_range_combinations$chronos_gene_sets, by = "chr_th", all.x = TRUE)
 
 
 dynamic_range_combinations[, `:=`(
-  n_exp_genes = sapply(exp_genes, l),
-  n_chr_genes = sapply(chr_genes, l)
+  n_exp_genes = sapply(exp_genes, length),
+  n_chr_genes = sapply(chr_genes, length)
 )]
 
 dynamic_range_combinations[, `:=`(

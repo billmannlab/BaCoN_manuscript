@@ -29,12 +29,12 @@ library(viridis)
 library(igraph) # networks
 
 # load utility package
-#if (F) {devtools::install_github("thorohde/TR.R.utils")}
+#if (FALSE) {devtools::install_github("thorohde/TR.R.utils")}
 #library(TR.R.utils)
 #devtools::load_all("D:/Promotion_projects_github/TR.R.utils/")
 
 # load BaCoN package
-if (F) {
+if (FALSE) {
   devtools::install_github("billmannlab/BaCoN")
 }
 

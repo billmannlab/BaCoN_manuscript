@@ -13,7 +13,7 @@ collect_predictions <- \(
   ref.name = "reference",
   .which = "positive",
   pairs,
-  verbose = F
+  verbose = FALSE
 ) {
   if (verbose) {
     message(stringr::str_c(
@@ -30,15 +30,15 @@ collect_predictions <- \(
   }
 
   if (.which == "positive") {
-    th <- sort(matrix[matrix > 0], decreasing = T)[pairs]
+    th <- sort(matrix[matrix > 0], decreasing = TRUE)[pairs]
     i <- which(matrix >= th)
-    i_arr_ind <- which(matrix >= th, arr.ind = T)
+    i_arr_ind <- which(matrix >= th, arr.ind = TRUE)
   }
 
   if (.which == "negative") {
-    th <- sort(matrix[matrix < 0], decreasing = T)[pairs]
+    th <- sort(matrix[matrix < 0], decreasing = TRUE)[pairs]
     i <- which(matrix <= th)
-    i_arr_ind <- which(matrix <= th, arr.ind = T)
+    i_arr_ind <- which(matrix <= th, arr.ind = TRUE)
   }
 
   x <- data.table(i_arr_ind, score = matrix[i])
@@ -53,14 +53,14 @@ collect_predictions <- \(
   if (is.null(reference_matrix)) {
     x <- x[order(
       score,
-      decreasing = c("positive" = T, "negative" = F)[[.which]]
+      decreasing = c("positive" = TRUE, "negative" = FALSE)[[.which]]
     )]
   }
   if (!is.null(reference_matrix)) {
     x <- x[order(
       score,
       reference,
-      decreasing = c("positive" = T, "negative" = F)[[.which]]
+      decreasing = c("positive" = TRUE, "negative" = FALSE)[[.which]]
     )]
   }
 

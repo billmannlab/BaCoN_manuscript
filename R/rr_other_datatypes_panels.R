@@ -13,8 +13,8 @@ fig_data$paralogs <- fig_data$stats %>%
     measure.vars = str_c("n_", names(paralog_set_titles)),
     variable.name = "paralog_set",
     value.name = "n_paralogs",
-    variable.factor = F,
-    value.factor = F
+    variable.factor = FALSE,
+    value.factor = FALSE
   )
 
 fig_data$paralogs[,
@@ -93,7 +93,7 @@ fig_data$paralogs %>%
   fillscale +
   scale_x_continuous(
     position = "top",
-    #labels = \(x) format(x, scientific = T)#scales::comma
+    #labels = \(x) format(x, scientific = TRUE)#scales::comma
   ) +
   labs(x = "Enrichment [foldchange x1000]", y = "A priori correction + PCC") +
   facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
@@ -168,7 +168,7 @@ plotsaver(
 
 fig_data$z_scores <- fig_data$stats %>%
   melt.data.table(
-    measure.vars = grep("z_sc", names(fig_data$stats), value = T),
+    measure.vars = grep("z_sc", names(fig_data$stats), value = TRUE),
     variable.name = "z_score_bin"
   )
 

@@ -1,7 +1,7 @@
 .fpath <- file.path(cache, "ensembl_paralogs")
-mkdir(.fpath)
+dir.create(.fpath, FALSE, TRUE)
 
-if (F) {
+if (FALSE) {
   #The Function executes a database query using Biomart.
   #This might not always be successful.
   #In these cases, this step has to be repeated, until a local cache of the
@@ -14,7 +14,7 @@ if (F) {
 paralog_pairs$ensembl <- get_ensembl_paralogs(
   .fpath,
   min_identity = 20,
-  only_pairs = F
+  only_pairs = FALSE
 )
 
 
@@ -31,7 +31,7 @@ ohnolog_pairs_curie <- fread(
     "hsapiens.Pairs.Relaxed.2R.txt"
   ),
   sep = "\t",
-  check.names = T
+  check.names = TRUE
 )
 ohnolog_pairs_curie <- ohnolog_pairs_curie[
   Gene.type == "protein_coding",
@@ -80,7 +80,7 @@ paralog_pairs$dekegel <- fread(
     "dekegel2021_supplementary",
     "mmc5.csv"
   ),
-  header = T
+  header = TRUE
 )
 paralog_pairs$dekegel[, sorted_pair := sort_gene_pairs(A1, A2)]
 
@@ -139,7 +139,7 @@ ito_predictions <- sapply(
         value.name = n
       )
   },
-  simplify = F
+  simplify = FALSE
 )
 
 ito_predictions <- data.table(Reduce(
@@ -211,7 +211,7 @@ anvar_lfc <- anvar_lfc %>%
     id.vars = c("Gene", str_c("gene", 1:4)),
     value.name = "comb_LFC",
     variable.name = "cell_line",
-    variable.factor = F
+    variable.factor = FALSE
   )
 anvar_lfc <- anvar_lfc %>% split(anvar_lfc$cell_line)
 
@@ -223,34 +223,34 @@ anvar_lfc <- sapply(
         anvar_lfc[[.cl]][, .(Gene, gene1_LFC = comb_LFC)],
         by.x = "gene1",
         by.y = "Gene",
-        all.x = T
+        all.x = TRUE
       ) %>%
       merge(
         anvar_lfc[[.cl]][, .(Gene, gene2_LFC = comb_LFC)],
         by.x = "gene2",
         by.y = "Gene",
-        all.x = T
+        all.x = TRUE
       ) %>%
       merge(
         anvar_lfc[[.cl]][, .(Gene, gene3_LFC = comb_LFC)],
         by.x = "gene3",
         by.y = "Gene",
-        all.x = T
+        all.x = TRUE
       ) %>%
       merge(
         anvar_lfc[[.cl]][, .(Gene, gene4_LFC = comb_LFC)],
         by.x = "gene4",
         by.y = "Gene",
-        all.x = T
+        all.x = TRUE
       )
     .d[,
-      expected := apply(.SD, 1, sum, na.rm = T),
+      expected := apply(.SD, 1, sum, na.rm = TRUE),
       .SDcols = str_c("gene", 1:4, "_LFC")
     ]
     .d[, c(.cl) := comb_LFC - expected]
     .d[, .SD, .SDcols = c("Gene", "gene1", "gene2", .cl)]
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   Reduce(
     \(.d1, .d2) {
@@ -260,7 +260,7 @@ anvar_lfc <- sapply(
   )
 
 anvar_lfc[,
-  n_ess := apply(.SD <= -1, 1, sum, na.rm = T),
+  n_ess := apply(.SD <= -1, 1, sum, na.rm = TRUE),
   .SDcols = c("A375", "A549", "K562", "Meljuso")
 ]
 anvar_lfc[, sorted_pair := sort_gene_pairs(gene1, gene2)]
@@ -321,7 +321,7 @@ paralog_pairs$thompson[, `:=`(
 paralog_pairs$thompson[,
   `:=`(
     sorted_pair = sort_gene_pairs(gene1, gene2),
-    sign_cell_lines = apply(.SD, 1, sum, na.rm = T)
+    sign_cell_lines = apply(.SD, 1, sum, na.rm = TRUE)
   ),
   .SDcols = c("A375", "Mewo", "RPE")
 ]
@@ -340,13 +340,13 @@ paralog_pairs <- lapply(
         feature_table_protein_coding[, .(gene = symbol, chr1 = chromosome)],
         by.x = "gene1",
         by.y = "gene",
-        all.x = T
+        all.x = TRUE
       ) %>%
       merge(
         feature_table_protein_coding[, .(gene = symbol, chr2 = chromosome)],
         by.x = "gene2",
         by.y = "gene",
-        all.x = T
+        all.x = TRUE
       )
   }
 )
@@ -361,7 +361,7 @@ paralog_pairs <- lapply(
 
 # export paralog sets
 
-mkdir(file.path(cache, "important_gene_pairs"))
+dir.create(file.path(cache, "important_gene_pairs"), FALSE, TRUE)
 for (.n in names(paralog_pairs)) {
   saveRDS(
     paralog_pairs[[.n]],

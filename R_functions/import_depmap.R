@@ -4,7 +4,7 @@
 
 ## ---- import_depmap function ----
 
-import_depmap <- \(file, impute = F, verbose = T) {
+import_depmap <- \(file, impute = FALSE, verbose = TRUE) {
   object <- as.matrix(data.table::fread(file), rownames = 1)
   colnames(object) <- stringr::str_split_i(colnames(object), " \\(", 1)
 
@@ -22,7 +22,7 @@ import_depmap <- \(file, impute = F, verbose = T) {
     for (i in 1:ncol(object)) {
       object[, i][base::is.na(object[, i])] <- base::mean(
         object[, i],
-        na.rm = T
+        na.rm = TRUE
       )
     }
   }

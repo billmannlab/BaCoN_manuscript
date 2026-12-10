@@ -7,7 +7,7 @@ CvE_PCC_complete <- cor(
 ) %>%
   cacheR(str_c(.dm, "_complete_CvE_PCC"), large_cache)
 
-.pred <- F
+.pred <- FALSE
 
 ids_to_do <- dynamic_range_combinations[, .I]
 
@@ -19,7 +19,7 @@ for (.i in ids_to_do) {
 
   # dynamic gene range PCC + BaCoN
 
-  if (T) {
+  if (TRUE) {
     .pcc_bacon <- BaCoN_pipeline(
       expression_matrix = gene_expression_complete[cl_subset_default, exp_goi],
       effect_matrix = chronos_complete[cl_subset_default, chr_goi],
@@ -50,7 +50,7 @@ for (.i in ids_to_do) {
 
   # dynamic gene space Cholesky PCC + BaCoN
 
-  if (T) {
+  if (TRUE) {
     .m <- "Cholesky"
 
     .PCC_m <- CvE_PCC_complete[exp_goi, chr_goi]
@@ -97,7 +97,7 @@ for (.i in ids_to_do) {
 
   # dynamic gene space, ComBat
 
-  if (T) {
+  if (TRUE) {
     for (.m in c("lineage", "chromosome", "chromosome_arm")) {
       .pcc_bacon <- BaCoN_pipeline(
         expression_matrix = combat_correction(
@@ -143,7 +143,7 @@ for (.i in ids_to_do) {
 # which is then subsetted along the different levels of chronos and expression
 # gene set filtering.
 
-if (T) {
+if (TRUE) {
   lm_matrix_lineage_complete <- build_lm_matrix(
     rownames = colnames(gene_expression_complete),
     colnames = colnames(chronos_complete),

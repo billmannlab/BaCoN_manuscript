@@ -37,7 +37,7 @@ paralog_set_titles <- factor(
 pcc_z_scores <- sapply(
   0:3,
   \(.z) {
-    mean(CvE_PCC, na.rm = T) + .z * sd(CvE_PCC, na.rm = T)
+    mean(CvE_PCC, na.rm = TRUE) + .z * sd(CvE_PCC, na.rm = TRUE)
   }
 ) %>%
   cacheR(str_c(.dm, "_PCC_z_scores"), cache)
@@ -49,7 +49,7 @@ diversity_index <- \(set1, set2, .i = 0.5) {
   if (base::length(set1) != base::length(set2)) {
     warning("Set size is not equal!")
   }
-  x <- cumsum(base::sort(table(c(set1, set2)), decreasing = T))
+  x <- cumsum(base::sort(table(c(set1, set2)), decreasing = TRUE))
   max_possible <- sum(base::length(set1), base::length(set2)) * .i
   return(base::length(x[which(x <= max_possible)]) / max_possible)
 }
@@ -64,9 +64,9 @@ prediction_FDR <- \(
   save_col,
   proximity_col,
   coex_z_score = 3,
-  return_everything = F,
-  verbose = T,
-  show_progress = T
+  return_everything = FALSE,
+  verbose = TRUE,
+  show_progress = TRUE
 ) {
   if (verbose) {
     if (missing(TP_col)) {
@@ -87,17 +87,10 @@ prediction_FDR <- \(
     output[, FP_proximity := proximity_col]
   }
 
-  output[, FP := F]
+  output[, FP := FALSE]
   duplicated_effect_genes <- output[, unique(eff_genes[duplicated(eff_genes)])]
 
-  if (show_progress) {
-    pb <- progbar(l(duplicated_effect_genes))
-  }
-
   for (.g in duplicated_effect_genes) {
-    if (show_progress) {
-      pb$tick()
-    }
     .i <- output[, .I[eff_genes == .g]]
     .exp_genes_in_cluster <- output[.i, exp_genes]
 
@@ -105,20 +98,20 @@ prediction_FDR <- \(
       .exp_genes_in_cluster,
       .exp_genes_in_cluster
     ]
-    .coex_m[lower.tri(.coex_m, diag = T)] <- NA
+    .coex_m[lower.tri(.coex_m, diag = TRUE)] <- NA
 
     .coex_m <- .coex_m >= coex_z_score
 
-    output[.i, FP := colSums(.coex_m, na.rm = T) != 0]
+    output[.i, FP := colSums(.coex_m, na.rm = TRUE) != 0]
   }
 
   output[, FP := FP | FP_proximity]
 
-  output[(save & FP), FP := F]
+  output[(save & FP), FP := FALSE]
 
   if (missing(TP_col)) {
-    output[, TP := F]
-    output[!(FP), TP := T]
+    output[, TP := FALSE]
+    output[!(FP), TP := TRUE]
   } else {
     output[, TP := TP_col]
   }
@@ -143,8 +136,8 @@ prepare_predictions_for_plotting <- \(
   predictions,
   top,
   type = list("predictions"),
-  include_FDR = T,
-  verbose = T
+  include_FDR = TRUE,
+  verbose = TRUE
 ) {
   if (verbose) {
     if (!all(ids[, id] %in% predictions[, id])) {
@@ -202,7 +195,7 @@ prepare_predictions_for_plotting <- \(
         n_ito = sum(ito),
         n_thompson = sum(thompson),
         n_self_addiction = sum(expression_gene == effect_gene),
-        n_neighbors = sum(proximity, na.rm = T),
+        n_neighbors = sum(proximity, na.rm = TRUE),
         div_ind_0.5 = diversity_index(expression_gene, effect_gene, 0.5),
         FDR = if (include_FDR) tail(FDR, 1) else NA_real_
       ),
@@ -229,9 +222,9 @@ prepare_predictions_for_plotting <- \(
           intersect(unique(expression_gene), expression_genes)
         ]
         cormat <- cor(gene_expression[cl_subset_default, goi], use = pco)
-        cormat[which(lower.tri(cormat, diag = T))] <- NA
+        cormat[which(lower.tri(cormat, diag = TRUE))] <- NA
         xx <- data.table(
-          which(!is.na(cormat), arr.ind = T),
+          which(!is.na(cormat), arr.ind = TRUE),
           cormat[!is.na(cormat)]
         )
         xx <- xx[, .(
@@ -241,7 +234,7 @@ prepare_predictions_for_plotting <- \(
           id = .id
         )]
       },
-      simplify = F
+      simplify = FALSE
     ) %>%
       rbindlist() %>%
       merge(
@@ -256,7 +249,7 @@ prepare_predictions_for_plotting <- \(
           post_hoc
         )]),
         by = "id",
-        all.x = T
+        all.x = TRUE
       )
   }
 
@@ -267,7 +260,7 @@ prepare_predictions_for_plotting <- \(
         set.seed(12345)
 
         .edges <- copy(x[id == .id, .(expression_gene, effect_gene, score)])
-        .g <- graph_from_data_frame(.edges, directed = F)
+        .g <- graph_from_data_frame(.edges, directed = FALSE)
         .layout <- layout_with_fr(.g)
         .nodes <- data.table(
           node = V(.g)$name,
@@ -279,19 +272,19 @@ prepare_predictions_for_plotting <- \(
             .nodes,
             by.x = c("effect_gene"),
             by.y = c("node"),
-            all.x = T
+            all.x = TRUE
           ) %>%
           merge(
             .nodes,
             by.x = c("expression_gene"),
             by.y = c("node"),
-            all.x = T,
+            all.x = TRUE,
             suffixes = c("end", "")
           ) %>%
           merge(x[id == .id], by = c("expression_gene", "effect_gene", "score"))
         .edges
       },
-      simplify = F
+      simplify = FALSE
     ) %>%
       rbindlist()
   }
@@ -314,7 +307,7 @@ network_plt_theme <- \(.legend_pos = "bottom") {
 
 .x_axis.text.size <- 5
 
-coex_hist_theme <- \(.hide_y_axis = T) {
+coex_hist_theme <- \(.hide_y_axis = TRUE) {
   .t <- c(
     list(theme(
       strip.background = element_blank(),
@@ -338,8 +331,8 @@ coex_hist_theme <- \(.hide_y_axis = T) {
 
 prepare_circos_data_from_predictions <- \(
   .data,
-  .show_all_chromosomes = F,
-  remove_unknown_chromosomes = T
+  .show_all_chromosomes = FALSE,
+  remove_unknown_chromosomes = TRUE
 ) {
   .chromosome_list <- c(1:22, "X", "Y")
 
@@ -405,7 +398,7 @@ prepare_circos_data_from_predictions <- \(
 
   .circos$labels <- distinct(
     bind_rows(.circos$links_1, .circos$links_2),
-    .keep_all = T
+    .keep_all = TRUE
   )
   return(.circos)
 }
@@ -414,10 +407,10 @@ draw_circos_plot <- \(
   .data,
   lineinfo,
   .title = NA,
-  add_genomicIdeogram = T,
-  add_ideogram_coords = T,
-  add_labels = T,
-  add_links = T
+  add_genomicIdeogram = TRUE,
+  add_ideogram_coords = TRUE,
+  add_labels = TRUE,
+  add_links = TRUE
 ) {
   if (add_ideogram_coords) {
     .plttype <- c("axis", "labels")
@@ -471,6 +464,6 @@ draw_circos_plot <- \(
 
 flag_coex <- \(exp_genes) {
   coex_m <- coexpression_default_z[exp_genes, exp_genes]
-  coex_m[lower.tri(coex_m, diag = T)] <- NA
-  return(colSums(coex_m >= 3, na.rm = T) != 0)
+  coex_m[lower.tri(coex_m, diag = TRUE)] <- NA
+  return(colSums(coex_m >= 3, na.rm = TRUE) != 0)
 }

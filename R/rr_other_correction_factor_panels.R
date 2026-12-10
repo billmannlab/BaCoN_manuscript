@@ -14,8 +14,8 @@
     measure.vars = str_c("n_", names(paralog_set_titles)),
     variable.name = "paralog_set",
     value.name = "n_paralogs",
-    variable.factor = F,
-    value.factor = F
+    variable.factor = FALSE,
+    value.factor = FALSE
   )
 
 .d$paralogs[,
@@ -183,7 +183,7 @@ plotsaver(
 )
 
 
-if (F) {
+if (FALSE) {
   #fillscale <- scale_fill_manual(values = c("TRUE" = "navy", "FALSE" = "#434343"))
 
   shared_elements <- list(
@@ -247,7 +247,7 @@ if (F) {
     fillscale +
     scale_x_continuous(
       position = "top",
-      #labels = \(x) format(x, scientific = T)#scales::comma
+      #labels = \(x) format(x, scientific = TRUE)#scales::comma
     ) +
     labs(x = "Enrichment [foldchange x1000]", y = "A priori correction + PCC") +
     facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
@@ -317,7 +317,7 @@ if (F) {
 
   .d$z_scores <- .d$stats %>%
     melt.data.table(
-      measure.vars = grep("z_sc", names(.d$stats), value = T),
+      measure.vars = grep("z_sc", names(.d$stats), value = TRUE),
       variable.name = "z_score_bin"
     )
 
@@ -365,11 +365,11 @@ if (F) {
 
 .d$predictions[,
   tie := fcase(
-    score %in% sort(unique(score), decreasing = T)[1] , "1st tie" ,
-    score %in% sort(unique(score), decreasing = T)[2] , "2nd tie" ,
-    score %in% sort(unique(score), decreasing = T)[3] , "3rd tie" ,
-    score %in% sort(unique(score), decreasing = T)[4] , "4th tie" ,
-    score %in% sort(unique(score), decreasing = T)[5] , "5th tie"
+    score %in% sort(unique(score), decreasing = TRUE)[1] , "1st tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[2] , "2nd tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[3] , "3rd tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[4] , "4th tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[5] , "5th tie"
   ),
   by = .(id, BaCoN_th)
 ]

@@ -7,7 +7,7 @@
     results$all_predictions_24Q2,
     5000,
     "predictions",
-    include_FDR = F
+    include_FDR = FALSE
   )$predictions
 )
 
@@ -30,8 +30,8 @@
     )
   )
 ] %>%
-  merge(exp_gene_info_all, by = "expression_gene", all.x = T, sort = F) %>%
-  merge(eff_gene_info_all, by = "effect_gene", all.x = T, sort = F)
+  merge(exp_gene_info_all, by = "expression_gene", all.x = TRUE, sort = FALSE) %>%
+  merge(eff_gene_info_all, by = "effect_gene", all.x = TRUE, sort = FALSE)
 
 .d$ncRNAs[exp_chr_arm == eff_chr_arm, distance := abs(exp_pos - eff_pos)]
 .d$ncRNAs[, `:=`(
@@ -133,7 +133,7 @@ draw_circos_plot(
       )
     )
   ],
-  add_labels = F
+  add_labels = FALSE
 )
 
 dev.off()

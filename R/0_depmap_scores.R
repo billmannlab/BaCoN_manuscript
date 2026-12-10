@@ -17,7 +17,7 @@ chronos_complete <- file.path(
   depmap_filepath,
   str_c(.dm, "_CRISPRGeneEffect.csv")
 ) %>%
-  import_depmap(impute = T) # impute missing values with colmeans
+  import_depmap(impute = TRUE) # impute missing values with colmeans
 
 gene_expression_complete <- file.path(
   depmap_filepath,
@@ -62,7 +62,7 @@ if (.dm == "24Q2") {
     depmap_filepath,
     str_c(.dm, "_CRISPRGeneEffectUncorrected.csv")
   ) %>%
-    import_depmap(impute = T)
+    import_depmap(impute = TRUE)
 
   chronos_uncorrected <- chronos_uncorrected_complete[
     cl_subset_default,

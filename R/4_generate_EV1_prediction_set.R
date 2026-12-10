@@ -1,12 +1,12 @@
 ## ---- generate EV1 set ----
 
 .fpath <- file.path(large_cache, str_c(.dm, "_EV1"))
-mkdir(.fpath)
+dir.create(.fpath, FALSE, TRUE)
 
 template <- {
   x <- data.table(
-    expression_gene = rep(expression_genes, l(chronos_genes)),
-    effect_gene = rep(chronos_genes, each = l(expression_genes))
+    expression_gene = rep(expression_genes, length(chronos_genes)),
+    effect_gene = rep(chronos_genes, each = length(expression_genes))
   )
 
   x[, `:=`(
@@ -85,13 +85,13 @@ EV1 <- cbind(
     \(.n) {
       as.vector(readRDS(.n))
     },
-    simplify = F
+    simplify = FALSE
   ) %>%
     setDT
 )
 
 message("PCC...")
-EV1 <- EV1[order(PCC, decreasing = T)]
+EV1 <- EV1[order(PCC, decreasing = TRUE)]
 EV1[, PCC_rank := .I]
 
 EV1[
@@ -124,7 +124,7 @@ EV1[
 
 
 message("BaCoN...")
-EV1 <- EV1[order(BaCoN, PCC, decreasing = T)]
+EV1 <- EV1[order(BaCoN, PCC, decreasing = TRUE)]
 EV1[, BaCoN_rank := .I]
 
 EV1[
@@ -157,7 +157,7 @@ EV1[
 
 
 message("ComBat + BaCoN...")
-EV1 <- EV1[order(ComBat_BaCoN, PCC, decreasing = T)]
+EV1 <- EV1[order(ComBat_BaCoN, PCC, decreasing = TRUE)]
 EV1[, ComBat_BaCoN_rank := .I]
 EV1[
   1:.fdr_cutoff,
@@ -189,7 +189,7 @@ EV1[
 
 
 message("Cholesky...")
-EV1 <- EV1[order(Cholesky, decreasing = T)]
+EV1 <- EV1[order(Cholesky, decreasing = TRUE)]
 EV1[, Cholesky_rank := .I]
 EV1[
   1:.fdr_cutoff,
@@ -221,7 +221,7 @@ EV1[
 
 
 message("Cholesky + BaCoN...")
-EV1 <- EV1[order(Cholesky_BaCoN, PCC, decreasing = T)]
+EV1 <- EV1[order(Cholesky_BaCoN, PCC, decreasing = TRUE)]
 EV1[, Cholesky_BaCoN_rank := .I]
 EV1[
   1:.fdr_cutoff,
@@ -253,7 +253,7 @@ EV1[
 
 
 message("PCA...")
-EV1 <- EV1[order(PCA, decreasing = T)]
+EV1 <- EV1[order(PCA, decreasing = TRUE)]
 EV1[, PCA_rank := .I]
 EV1[
   1:.fdr_cutoff,
@@ -285,7 +285,7 @@ EV1[
 
 
 message("PCA + BaCoN...")
-EV1 <- EV1[order(PCA_BaCoN, PCC, decreasing = T)]
+EV1 <- EV1[order(PCA_BaCoN, PCC, decreasing = TRUE)]
 EV1[, PCA_BaCoN_rank := .I]
 EV1[
   1:.fdr_cutoff,
@@ -316,7 +316,7 @@ EV1[
 ]
 
 message("Linear regression...")
-EV1 <- EV1[order(linreg_mlog10_pval, PCC, decreasing = T)]
+EV1 <- EV1[order(linreg_mlog10_pval, PCC, decreasing = TRUE)]
 EV1[, linreg_rank := .I]
 EV1[, linreg_FDR_BH := p.adjust(10^(-linreg_mlog10_pval), method = "BH")]
 EV1[

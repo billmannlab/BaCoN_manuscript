@@ -1,7 +1,7 @@
 ## ---- important gene pairs ----
 
 .fpath <- file.path(cache, str_c(.dm, "_important_gene_pairs"))
-mkdir(.fpath)
+dir.create(.fpath, FALSE, TRUE)
 
 important_pairs_default <- list()
 important_pairs_complete <- list()
@@ -17,7 +17,7 @@ all_complete_genes <- union(
 coexpression_default_z <- {
   x <- cor(gene_expression, use = pco)
   x <- x %>% `diag<-`(NA)
-  x <- (x - mean(x, na.rm = T)) / sd(x, na.rm = T)
+  x <- (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
 } %>%
   cacheR(
     str_c(.dm, "_coexpression_default_z_normalized"),
@@ -66,19 +66,19 @@ armwise_gene_combinations$same_arm_default <- rbindlist(
         expand.grid(
           gene1 = .all_genes,
           gene2 = .all_genes,
-          stringsAsFactors = F
+          stringsAsFactors = FALSE
         )
       )
       .all_combinations <- .all_combinations %>%
         merge(
           .gdb[, .(gene1 = symbol, pos1 = position)],
           by = "gene1",
-          all.x = T
+          all.x = TRUE
         ) %>%
         merge(
           .gdb[, .(gene2 = symbol, pos2 = position)],
           by = "gene2",
-          all.x = T
+          all.x = TRUE
         )
 
       .all_combinations[, `:=`(
@@ -91,7 +91,7 @@ armwise_gene_combinations$same_arm_default <- rbindlist(
       )
       .all_combinations
     },
-    simplify = F
+    simplify = FALSE
   )
 ) %>%
   cacheR("armwise_gene_combinations_same_arm_default", .fpath)
@@ -111,19 +111,19 @@ armwise_gene_combinations$same_arm_complete <- rbindlist(
         expand.grid(
           gene1 = .all_genes,
           gene2 = .all_genes,
-          stringsAsFactors = F
+          stringsAsFactors = FALSE
         )
       )
       .all_combinations <- .all_combinations %>%
         merge(
           .gdb[, .(gene1 = symbol, pos1 = position)],
           by = "gene1",
-          all.x = T
+          all.x = TRUE
         ) %>%
         merge(
           .gdb[, .(gene2 = symbol, pos2 = position)],
           by = "gene2",
-          all.x = T
+          all.x = TRUE
         )
 
       .all_combinations[, `:=`(
@@ -137,7 +137,7 @@ armwise_gene_combinations$same_arm_complete <- rbindlist(
       ])
       .all_combinations
     },
-    simplify = F
+    simplify = FALSE
   )
 ) %>%
   cacheR("armwise_gene_combinations_same_arm_complete", .fpath)
@@ -167,7 +167,7 @@ important_pairs_complete$proximity <- armwise_gene_combinations$same_arm_complet
 
 
 message(ifelse(
-  l(important_pairs_default$proximity) == 711272,
+  length(important_pairs_default$proximity) == 711272,
   "Proximity standard correct.",
   "Proximity standard changed!"
 ))
@@ -244,21 +244,21 @@ important_pairs_default$same_chromosome <- sapply(
     ]
     .all_combinations <- data.table(
       chromosome = .chr,
-      expand.grid(gene1 = .all_genes, gene2 = .all_genes, stringsAsFactors = F)
+      expand.grid(gene1 = .all_genes, gene2 = .all_genes, stringsAsFactors = FALSE)
     )
     .all_combinations <- .all_combinations[gene1 != gene2] %>%
       merge(
         .gdb[, .(gene1 = symbol, pos1 = position)],
         by = "gene1",
-        all.x = T
+        all.x = TRUE
       ) %>%
-      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = T)
+      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = TRUE)
 
     .all_combinations[, sorted_pair := sort_gene_pairs(gene1, gene2)]
 
     .all_combinations[, get("sorted_pair")]
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
   unique() %>%
@@ -298,21 +298,21 @@ important_pairs_complete$same_chromosome <- sapply(
     ]
     .all_combinations <- data.table(
       chromosome = .chr,
-      expand.grid(gene1 = .all_genes, gene2 = .all_genes, stringsAsFactors = F)
+      expand.grid(gene1 = .all_genes, gene2 = .all_genes, stringsAsFactors = FALSE)
     )
     .all_combinations <- .all_combinations[gene1 != gene2] %>%
       merge(
         .gdb[, .(gene1 = symbol, pos1 = position)],
         by = "gene1",
-        all.x = T
+        all.x = TRUE
       ) %>%
-      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = T)
+      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = TRUE)
 
     .all_combinations[, sorted_pair := sort_gene_pairs(gene1, gene2)]
 
     .all_combinations[, get("sorted_pair")]
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
   unique() %>%
@@ -337,12 +337,12 @@ important_pairs_default$different_arm <- sapply(
     ]
 
     .all_combinations1 <- data.table(
-      same_arm = F,
+      same_arm = FALSE,
       arm = .arm1,
       expand.grid(
         gene1 = .all_genes1,
         gene2 = .all_genes2,
-        stringsAsFactors = F
+        stringsAsFactors = FALSE
       )
     )
     # in contrast to same-arm predictions, we include these predictions twice,
@@ -361,12 +361,12 @@ important_pairs_default$different_arm <- sapply(
     ]
 
     .all_combinations2 <- data.table(
-      same_arm = F,
+      same_arm = FALSE,
       arm = .arm1,
       expand.grid(
         gene1 = .all_genes1,
         gene2 = .all_genes2,
-        stringsAsFactors = F
+        stringsAsFactors = FALSE
       )
     )
 
@@ -376,14 +376,14 @@ important_pairs_default$different_arm <- sapply(
       merge(
         .gdb[, .(gene1 = symbol, pos1 = position)],
         by = "gene1",
-        all.x = T
+        all.x = TRUE
       ) %>%
-      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = T)
+      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = TRUE)
 
     .all_combinations[, sorted_pair := sort_gene_pairs(gene1, gene2)]
     .all_combinations[, get("sorted_pair")]
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
   unique() %>%
@@ -406,12 +406,12 @@ important_pairs_complete$different_arm <- sapply(
     ]
 
     .all_combinations1 <- data.table(
-      same_arm = F,
+      same_arm = FALSE,
       arm = .arm1,
       expand.grid(
         gene1 = .all_genes1,
         gene2 = .all_genes2,
-        stringsAsFactors = F
+        stringsAsFactors = FALSE
       )
     )
 
@@ -432,12 +432,12 @@ important_pairs_complete$different_arm <- sapply(
     ]
 
     .all_combinations2 <- data.table(
-      same_arm = F,
+      same_arm = FALSE,
       arm = .arm1,
       expand.grid(
         gene1 = .all_genes1,
         gene2 = .all_genes2,
-        stringsAsFactors = F
+        stringsAsFactors = FALSE
       )
     )
 
@@ -447,21 +447,21 @@ important_pairs_complete$different_arm <- sapply(
       merge(
         .gdb[, .(gene1 = symbol, pos1 = position)],
         by = "gene1",
-        all.x = T
+        all.x = TRUE
       ) %>%
-      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = T)
+      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = TRUE)
 
     .all_combinations[, sorted_pair := sort_gene_pairs(gene1, gene2)]
     .all_combinations[, get("sorted_pair")]
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
   unique() %>%
   cacheR("different_arm_complete", .fpath)
 
 
-if (F) {
+if (FALSE) {
   message("Different chromosomes...")
 
   important_pairs_default$different_chromosome <- sapply(
@@ -481,12 +481,12 @@ if (F) {
       ]
 
       .all_combinations <- data.table(
-        same_arm = F,
+        same_arm = FALSE,
         chr = str_c("chr", .chr),
         expand.grid(
           gene1 = .all_genes,
           gene2 = .all_on_other_chomosomes,
-          stringsAsFactors = F
+          stringsAsFactors = FALSE
         )
       )
       # also here we count each pairing twice, as each chromosome can be buffering and buffered.
@@ -497,7 +497,7 @@ if (F) {
 
       .all_combinations[, get("sorted_pair")]
     },
-    simplify = F
+    simplify = FALSE
   ) %>%
     Reduce(c, .) %>%
     unique() %>%
@@ -518,12 +518,12 @@ if (F) {
       ]
 
       .all_combinations <- data.table(
-        same_arm = F,
+        same_arm = FALSE,
         chr = str_c("chr", .chr),
         expand.grid(
           gene1 = .all_genes,
           gene2 = .all_on_other_chomosomes,
-          stringsAsFactors = F
+          stringsAsFactors = FALSE
         )
       )
 
@@ -536,7 +536,7 @@ if (F) {
 
       .all_combinations[, get("sorted_pair")]
     },
-    simplify = F
+    simplify = FALSE
   ) %>%
     Reduce(c, .) %>%
     unique() %>%

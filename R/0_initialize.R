@@ -22,12 +22,12 @@ cache <- file.path("D:", "Promotion_cache", "BaCoN")
 large_cache <- file.path("G:", "Promotion_cache_large", "BaCoN")
 
 reviewer_response_fpath <- file.path(large_cache, "reviewer_response")
-mkdir(reviewer_response_fpath)
+dir.create(reviewer_response_fpath, FALSE, TRUE)
 
 result_dir <- file.path(cache, paste0(.dm, "_results"))
-mkdir(result_dir)
+dir.create(result_dir, FALSE, TRUE)
 fig_directory <- "figures_new"
-mkdir(fig_directory)
+dir.create(fig_directory, FALSE, TRUE)
 
 perturbseq_filepath <- file.path(
   "D:",
@@ -44,7 +44,7 @@ lm_instructions_fpath <- file.path(
   large_cache,
   str_c(.dm, "_linear_regression_cache_instructions")
 )
-mkdir(lm_instructions_fpath)
+dir.create(lm_instructions_fpath, FALSE, TRUE)
 
 linreg_filepath <- file.path(large_cache, str_c(.dm, "_linear_regression"))
-mkdir(linreg_filepath)
+dir.create(linreg_filepath, FALSE, TRUE)

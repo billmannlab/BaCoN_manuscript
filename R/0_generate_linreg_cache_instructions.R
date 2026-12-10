@@ -2,7 +2,7 @@
 
 for (.tag in linreg_models[, tag]) {
   .fpath <- file.path(lm_instructions_fpath, .tag)
-  mkdir(.fpath)
+  dir.create(.fpath, FALSE, TRUE)
 
   for (.cn in chunk_definition[set == "default", name]) {
     .fname <- str_c("lm_cache_instructions", .tag, .cn, sep = "_")
@@ -14,13 +14,13 @@ for (.tag in linreg_models[, tag]) {
       chunk_name = .cn,
       genes_to_skip = .to_skip,
       cell_lines = .cl,
-      to_compute = T,
+      to_compute = TRUE,
       lm_tag = .tag,
       lm_formula = linreg_models[tag == .tag, formula],
       expression_genes = chunk_definition[name == .cn, unlist(exp_genes)],
       chronos_genes = chunk_definition[name == .cn, unlist(chr_genes)]
     ) %>%
-      cacheR(.fname, .fpath, F)
+      cacheR(.fname, .fpath, FALSE)
   }
 
   # for lineage, we need the entire gene space
@@ -32,13 +32,13 @@ for (.tag in linreg_models[, tag]) {
         chunk_name = .cn,
         genes_to_skip = unexpressed_genes,
         cell_lines = cl_subset_default,
-        to_compute = T,
+        to_compute = TRUE,
         lm_tag = .tag,
         lm_formula = linreg_models[tag == .tag, formula],
         expression_genes = chunk_definition[name == .cn, unlist(exp_genes)],
         chronos_genes = chunk_definition[name == .cn, unlist(chr_genes)]
       ) %>%
-        cacheR(.fname, .fpath, F)
+        cacheR(.fname, .fpath, FALSE)
     }
   }
 }
@@ -47,16 +47,13 @@ for (.tag in linreg_models[, tag]) {
 
 .tag <- "eff1_exp2.lineage"
 
-.pb <- progbar(l(cl_subsets$random))
-
 for (.n in names(cl_subsets$random)) {
-  .pb$tick()
   .fpath <- file.path(
     lm_instructions_fpath,
     str_c("random_cl_subsets", .tag, sep = "_"),
     .n
   )
-  mkdir(.fpath)
+  dir.create(.fpath, FALSE, TRUE)
 
   for (.cn in chunk_definition[set == "default", name]) {
     .fname <- str_c("lm_cache_instructions", .tag, .n, .cn, sep = "_")
@@ -76,14 +73,14 @@ for (.n in names(cl_subsets$random)) {
         genes_to_skip = unexpressed_genes,
         cell_lines = cl_subsets$random[[.n]],
         to_compute = as.vector(
-          .pcc_m >= mean(.pcc_m, na.rm = T) + 1 * sd(.pcc_m, na.rm = T)
+          .pcc_m >= mean(.pcc_m, na.rm = TRUE) + 1 * sd(.pcc_m, na.rm = TRUE)
         ),
         lm_tag = .tag,
         lm_formula = linreg_models[tag == .tag, formula],
         expression_genes = .exp_genes,
         chronos_genes = .chr_genes
       ) %>%
-        cacheR(.fname, .fpath, F)
+        cacheR(.fname, .fpath, FALSE)
     }
   }
 }

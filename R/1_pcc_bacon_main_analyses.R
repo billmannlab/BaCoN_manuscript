@@ -2,7 +2,7 @@
 
 # toggle to switch on after the matrices are computed.
 # Initiates the collection of top predictions
-.pred <- F
+.pred <- FALSE
 
 .pcc_bacon <- BaCoN_pipeline(
   expression_matrix = gene_expression,
@@ -37,7 +37,7 @@ CvE_BaCoN <- .pcc_bacon$bacon_matrix
 
 ## ---- combat ----
 
-if (F) {
+if (FALSE) {
   for (.m in combat_methods) {
     message(str_c("exp", .m, "chr", .m, sep = "_"))
 
@@ -86,7 +86,7 @@ if (F) {
 
 ## ---- whitening ----
 
-if (T) {
+if (TRUE) {
   for (.m in methods_whiten) {
     message(.m)
     .pcc_bacon <- BaCoN_pipeline(
@@ -130,7 +130,7 @@ if (T) {
 
 ## ---- Spearman correlation ----
 
-if (T) {
+if (TRUE) {
   .pcc_bacon <- BaCoN_pipeline(
     expression_matrix = gene_expression,
     effect_matrix = chronos,
@@ -167,7 +167,7 @@ if (T) {
 
 ## ---- Other correction factors ----
 
-if (F & .dm == "23Q2") {
+if (FALSE & .dm == "23Q2") {
   for (.i in c(0, 0.001, 0.005, 0.01, 0.025, 0.075, 0.1, 0.125, 0.15)) {
     .pcc_bacon <- BaCoN_pipeline(
       expression_matrix = gene_expression,

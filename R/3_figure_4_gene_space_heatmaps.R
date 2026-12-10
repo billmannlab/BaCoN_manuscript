@@ -4,7 +4,7 @@
 
 .top <- 100
 .fpath <- file.path(fig_directory, "fig4_dynamic_gene_space_heatmaps")
-mkdir(.fpath)
+dir.create(.fpath, FALSE, TRUE)
 
 .d <- list(
   stats = prepare_predictions_for_plotting(
@@ -12,7 +12,7 @@ mkdir(.fpath)
     results$all_predictions_23Q2,
     .top,
     "stats",
-    F
+    FALSE
   )$stats %>%
     merge(
       dynamic_range_combinations[, .(id, n_exp_genes, n_chr_genes)],
@@ -23,8 +23,8 @@ mkdir(.fpath)
 
 .d$methods <- results$IDs_23Q2$dynamic_gene_space[, unique(name)]
 
-.d$universe <- empty_array(
-  list(
+.d$universe <- local({
+  .dnames <- list(
     rev(levels(dynamic_range_combinations$n_exp_genes)),
     rev(levels(dynamic_range_combinations$n_chr_genes)),
     c(
@@ -36,7 +36,8 @@ mkdir(.fpath)
       )
     )
   )
-)
+  array(NA, sapply(.dnames, length), .dnames)
+})
 
 
 .d$universe[,, "universe_size"] <- distinct(gene_pair_set_stats[,
@@ -61,7 +62,8 @@ for (.n in names(paralog_pairs)) {
   ]
 }
 
-.d$hms <- empty_array(list(
+.d$hms <- local({
+  .dnames <- list(
   rev(levels(dynamic_range_combinations$n_exp_genes)),
   rev(levels(dynamic_range_combinations$n_chr_genes)),
   .d$methods,
@@ -70,7 +72,9 @@ for (.n in names(paralog_pairs)) {
     str_c("n_", names(paralog_pairs)),
     str_c(names(paralog_pairs), "_fc")
   )
-))
+  )
+  array(NA, sapply(.dnames, length), .dnames)
+})
 
 for (.m in .d$methods) {
   for (.n in names(paralog_pairs)) {
@@ -91,9 +95,9 @@ for (.m in .d$methods) {
 ha_row <- HeatmapAnnotation(
   "n exp genes" = anno_barplot(
     dynamic_range_combinations[, as.numeric(rev(levels(n_exp_genes)))],
-    add_numbers = F,
-    border = F,
-    axis = F,
+    add_numbers = FALSE,
+    border = FALSE,
+    axis = FALSE,
     axis_param = list(direction = "reverse")
   ),
   width = unit(1, "cm"),
@@ -103,17 +107,17 @@ ha_row <- HeatmapAnnotation(
 ha_col <- HeatmapAnnotation(
   "n chr genes" = anno_barplot(
     dynamic_range_combinations[, as.numeric(rev(levels(n_chr_genes)))],
-    add_numbers = F,
-    border = F,
-    axis = F
+    add_numbers = FALSE,
+    border = FALSE,
+    axis = FALSE
   ),
   height = unit(1, "cm"),
   which = "col"
 )
 
 shared_params <- list(
-  cluster_rows = F,
-  cluster_columns = F,
+  cluster_rows = FALSE,
+  cluster_columns = FALSE,
   rect_gp = gpar(col = "white", lwd = 1),
   column_names_gp = gpar(fontsize = 7),
   row_names_gp = gpar(fontsize = 7),
@@ -126,14 +130,14 @@ hm_matrices <- list(
     \(.v) {
       Reduce(cbind, lapply(.d$methods, \(i) .d$hms[,, i, .v]))
     },
-    simplify = F
+    simplify = FALSE
   ),
   universe_stats = sapply(
     dimnames(.d$universe)[[3]],
     \(.v) {
       .d$universe[,, .v]
     },
-    simplify = F
+    simplify = FALSE
   )
 )
 
@@ -155,7 +159,7 @@ for (.n in names(hm_matrices$method_comparison)) {
     .col <- "#CE4500"
   }
   colpalette <- circlize::colorRamp2(
-    breaks = c(min(.arr, na.rm = T), max(.arr, na.rm = T)),
+    breaks = c(min(.arr, na.rm = TRUE), max(.arr, na.rm = TRUE)),
     c("white", .col)
   )
 
@@ -187,7 +191,7 @@ pdf(
 for (.n in names(hm_matrices$universe_stats)) {
   .arr <- hm_matrices$universe_stats[[.n]]
   colpalette <- circlize::colorRamp2(
-    breaks = c(min(.arr, na.rm = T), max(.arr, na.rm = T)),
+    breaks = c(min(.arr, na.rm = TRUE), max(.arr, na.rm = TRUE)),
     c("white", "#003958")
   )
 

@@ -2,7 +2,7 @@
 
 .pheight <- 6
 
-mkdir(file.path(fig_directory, "figure_2"))
+dir.create(file.path(fig_directory, "figure_2"), FALSE, TRUE)
 
 .top <- 1000
 
@@ -18,8 +18,8 @@ mkdir(file.path(fig_directory, "figure_2"))
     measure.vars = str_c("n_", names(paralog_set_titles)),
     variable.name = "paralog_set",
     value.name = "n_paralogs",
-    variable.factor = F,
-    value.factor = F
+    variable.factor = FALSE,
+    value.factor = FALSE
   )
 
 .d$paralogs[,

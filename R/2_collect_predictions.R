@@ -53,7 +53,7 @@ for (.dmv in dm_versions_to_include) {
     \(.) {
       file.path(cache, str_c(.dmv, "_results"), .)
     },
-    simplify = F
+    simplify = FALSE
   )
 
   .ids <- gsub("_predictions.rds$", "", list.files(.fpaths$predictions))
@@ -123,7 +123,7 @@ for (.dmv in dm_versions_to_include) {
 
   .info[grepl("BaCoN", id), post_hoc := "BaCoN"]
 
-  #.x$all_files <- lapply(.fpaths, list.files, full.names = T)
+  #.x$all_files <- lapply(.fpaths, list.files, full.names = TRUE)
 
   .z_score_info <- list.files(.fpaths$matrix_stats) %>%
     lapply(\(.) {
@@ -134,17 +134,14 @@ for (.dmv in dm_versions_to_include) {
     }) %>%
     Reduce(bind_rows, .)
 
-  .pb <- progbar(l(list.files(.fpaths$predictions)))
-
   .all_preds <- list.files(.fpaths$predictions) %>%
-    grep("dynamic", ., value = T, invert = T) %>%
+    grep("dynamic", ., value = TRUE, invert = TRUE) %>%
     lapply(\(.) {
-      .pb$tick()
       x <- readRDS(file.path(.fpaths$predictions, .))
       if ("pcc_reference" %in% names(x)) {
-        x <- x[order(score, pcc_reference, decreasing = T)]
+        x <- x[order(score, pcc_reference, decreasing = TRUE)]
       } else {
-        x <- x[order(score, decreasing = T)]
+        x <- x[order(score, decreasing = TRUE)]
       }
       x[, `:=`(id = gsub("_predictions.rds$", "", .), rank = 1:.N)]
 
@@ -153,10 +150,10 @@ for (.dmv in dm_versions_to_include) {
     Reduce(bind_rows, .)
 
   .everything <- .all_preds %>%
-    merge(.info, by = "id", all.x = T, sort = F) %>%
-    merge(.z_score_info, by = "id", all.x = T, sort = F) %>%
-    merge(exp_gene_info, by = "expression_gene", all.x = T, sort = F) %>%
-    merge(eff_gene_info, by = "effect_gene", all.x = T, sort = F)
+    merge(.info, by = "id", all.x = TRUE, sort = FALSE) %>%
+    merge(.z_score_info, by = "id", all.x = TRUE, sort = FALSE) %>%
+    merge(exp_gene_info, by = "expression_gene", all.x = TRUE, sort = FALSE) %>%
+    merge(eff_gene_info, by = "effect_gene", all.x = TRUE, sort = FALSE)
 
   .everything[exp_chr_arm == eff_chr_arm, distance := abs(exp_pos - eff_pos)]
   .everything[, `:=`(

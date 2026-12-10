@@ -8,10 +8,10 @@
   x <- prepare_predictions_for_plotting(
     .d[id == .id], results$all_predictions_23Q2, .top)$predictions
   
-  x[, coexpressed := F][
+  x[, coexpressed := FALSE][
     effect_gene %in% unique(effect_gene[duplicated(effect_gene)]), 
     coexpressed := flag_coex(expression_gene), by = .(id, name, effect_gene)]
-}, simplify = F) %>% rbindlist()
+}, simplify = FALSE) %>% rbindlist()
 
 
 
@@ -28,7 +28,7 @@
   melt.data.table(
     measure.vars = c("ensembl", "anvar", str_c("z_l", 0:3), "self_association", 
                      "coexpressed", "proximity", "hq"), 
-    variable.factor = F, value.factor = F)
+    variable.factor = FALSE, value.factor = FALSE)
 
 .dx[, variable := c(
   "ensembl" = "Ensembl paralogs", 

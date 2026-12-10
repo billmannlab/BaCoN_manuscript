@@ -14,7 +14,7 @@
     measure.vars = names(.d)[8:850],
     variable.name = "cell_line",
     value.name = "methylation",
-    variable.factor = F
+    variable.factor = FALSE
   )
 
 # subset the data to genes expressed in Depmap and cell lines in the depmap model info
@@ -26,14 +26,14 @@
 ]
 .d[, cell_line := covariates[cell_line, on = "ccle_code", get("cell_line")]]
 .d <- .d[,
-  .(methylation = mean(methylation, na.rm = T)),
+  .(methylation = mean(methylation, na.rm = TRUE)),
   by = .(cell_line, chr, gene)
 ]
 .d <- .d[order(cell_line, gene)]
 
 .cl_oi <- .d[, unique(cell_line)]
 .goi <- .d[, unique(gene)]
-methylation_complete <- empty_array(list(.cl_oi, .goi))
+methylation_complete <- array(NA, c(length(.cl_oi), length(.goi)), list(.cl_oi, .goi))
 
 for (cl in .cl_oi) {
   methylation_complete[cl, ] <- .d[cell_line == cl][
@@ -130,12 +130,12 @@ setnames(
 .d <- .d[gene_symbol != "", .SD, .SDcols = c(.metadata_cols, .cl_oi)]
 
 # some genes are measured multiple times. We mean-summarize these observations.
-.d <- .d[, lapply(.SD, mean, na.rm = T), .SDcols = .cl_oi, by = .(gene_symbol)]
+.d <- .d[, lapply(.SD, mean, na.rm = TRUE), .SDcols = .cl_oi, by = .(gene_symbol)]
 
 # arrange values into an array:
 genes_oi <- .d[, get("gene_symbol")]
 .d <- .d[genes_oi, on = "gene_symbol"]
-gygi_pe <- empty_array(list(.cl_oi, genes_oi))
+gygi_pe <- array(NA, c(length(.cl_oi), length(genes_oi)), list(.cl_oi, genes_oi))
 
 for (.cl in .cl_oi) {
   gygi_pe[.cl, genes_oi] <- .d[, get(.cl)]
@@ -163,7 +163,7 @@ gygi_to_dm <- data.table(
     ),
     sheet = 2
   ),
-  check.names = T
+  check.names = TRUE
 )
 gygi_to_dm[Cell.Line == "CNI-H1568", Cell.Line := "NCI-H1568"]
 gygi_to_dm <- gygi_to_dm[, .(ccle_code = CCLE.Code)] %>% distinct()
@@ -205,12 +205,9 @@ if (.dm == "23Q2") {
   .cl_oi <- x[, unique(ModelID)]
   .goi <- x[, unique(HugoSymbol)]
 
-  loss_status_complete <- empty_array(list(.cl_oi, .goi), 0)
-
-  .pb <- progbar(l(.cl_oi))
+  loss_status_complete <- array(0, c(length(.cl_oi), length(.goi)), list(.cl_oi, .goi))
 
   for (cl in .cl_oi) {
-    .pb$tick()
     loss_status_complete[cl, x[ModelID == cl, get("HugoSymbol")]] <- 1
   }
 }

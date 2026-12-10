@@ -6,11 +6,11 @@ cacheR <- \(
   .,
   fname,
   dir = file.path(getwd(), "cache"),
-  import = T,
-  verbose = F
+  import = TRUE,
+  verbose = FALSE
 ) {
   if (!base::dir.exists(dir)) {
-    base::dir.create(dir, recursive = T, showWarnings = F)
+    base::dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   }
 
   f <- base::file.path(dir, base::paste0(fname, ".rds"))

@@ -48,10 +48,10 @@ chronos_chunks_complete <- split_gene_set(
 
 id <- 1
 
-for (i in 1:l(expression_chunks)) {
+for (i in 1:length(expression_chunks)) {
   # Adding "default" gene space
 
-  for (j in 1:l(chronos_chunks)) {
+  for (j in 1:length(chronos_chunks)) {
     n <- str_c("size", chunk_size, id, "default", sep = "_")
     chunk_definition[[n]] <- data.table(
       name = n,
@@ -65,7 +65,7 @@ for (i in 1:l(expression_chunks)) {
 
   # Adding remaining area of the complete gene space
 
-  for (j in 1:l(chronos_chunks_complete)) {
+  for (j in 1:length(chronos_chunks_complete)) {
     n <- str_c("size", chunk_size, id, "complete", sep = "_")
     chunk_definition[[n]] <- data.table(
       name = n,
@@ -78,8 +78,8 @@ for (i in 1:l(expression_chunks)) {
   }
 }
 
-for (i in 1:l(expression_chunks_complete)) {
-  for (j in 1:l(chronos_chunks)) {
+for (i in 1:length(expression_chunks_complete)) {
+  for (j in 1:length(chronos_chunks)) {
     n <- str_c("size", chunk_size, id, "complete", sep = "_")
     chunk_definition[[n]] <- data.table(
       name = n,
@@ -90,7 +90,7 @@ for (i in 1:l(expression_chunks_complete)) {
     )
     id <- id + 1
   }
-  for (j in 1:l(chronos_chunks_complete)) {
+  for (j in 1:length(chronos_chunks_complete)) {
     n <- str_c("size", chunk_size, id, "complete", sep = "_")
     chunk_definition[[n]] <- data.table(
       name = n,

@@ -1,7 +1,7 @@
 ## ---- reviewer response other datatypes computation ----
 
 .fpath <- file.path(reviewer_response_fpath, str_c(.dm, "_other_datatypes"))
-.pred <- F
+.pred <- FALSE
 
 # Chronos ~ Methylation:
 

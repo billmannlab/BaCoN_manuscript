@@ -22,7 +22,7 @@
   melt.data.table(measure.vars = c("FDR", "n_neighbors"))
 
 .d$stats2[,
-  .(val_mean = mean(value, na.rm = T), val_sd = sd(value, na.rm = T)),
+  .(val_mean = mean(value, na.rm = TRUE), val_sd = sd(value, na.rm = TRUE)),
   by = .(name, n_cell_lines, variable)
 ] %>%
   ggplot(aes(val_mean, name)) +
@@ -59,8 +59,8 @@ plotsaver(
 
 .d$stats[,
   .(
-    mean_paralogs = mean(n_paralogs, na.rm = T),
-    sd_paralogs = sd(n_paralogs, na.rm = T),
+    mean_paralogs = mean(n_paralogs, na.rm = TRUE),
+    sd_paralogs = sd(n_paralogs, na.rm = TRUE),
     .N
   ),
   by = .(name, n_cell_lines, paralog_set)

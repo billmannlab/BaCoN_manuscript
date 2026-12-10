@@ -80,19 +80,19 @@ collect_predictions <- \(
   if (posneg == "positive") {
     th <- sort(
       matrix[matrix > 0],
-      decreasing = c("extreme" = T, "moderate" = F)[[set]]
+      decreasing = c("extreme" = TRUE, "moderate" = FALSE)[[set]]
     )[pairs]
     i <- which(matrix >= th)
-    i_arr_ind <- which(matrix >= th, arr.ind = T)
+    i_arr_ind <- which(matrix >= th, arr.ind = TRUE)
   }
 
   if (posneg == "negative") {
     th <- sort(
       matrix[matrix < 0],
-      decreasing = c("extreme" = F, "moderate" = T)[[set]]
+      decreasing = c("extreme" = FALSE, "moderate" = TRUE)[[set]]
     )[pairs]
     i <- which(matrix <= th)
-    i_arr_ind <- which(matrix <= th, arr.ind = T)
+    i_arr_ind <- which(matrix <= th, arr.ind = TRUE)
   }
 
   x <- data.table(i_arr_ind, score = matrix[i])
@@ -109,7 +109,7 @@ collect_predictions <- \(
 
   x <- x[, !c("row", "col")]
 
-  .dec <- c("positive" = T, "negative" = F)[[posneg]]
+  .dec <- c("positive" = TRUE, "negative" = FALSE)[[posneg]]
 
   if (!reference_given) {
     x <- x[order(score, decreasing = .dec)]
@@ -136,7 +136,7 @@ evaluation_routine <- \(matrices, instructions, out_dir = result_dir) {
       "sample_scores"
     )
   )) {
-    mkdir(.d)
+    dir.create(.d, FALSE, TRUE)
   }
   for (id in names(instructions)) {
     message(id)
@@ -163,8 +163,8 @@ evaluation_routine <- \(matrices, instructions, out_dir = result_dir) {
         nrow = nrow(matrices[[instr$mat]]),
         ncol = ncol(matrices[[instr$mat]]),
         matrix_na_perc = na_perc(matrices[[instr$mat]]),
-        matrix_mean = mean(matrices[[instr$mat]], na.rm = T),
-        matrix_sd = sd(matrices[[instr$mat]], na.rm = T)
+        matrix_mean = mean(matrices[[instr$mat]], na.rm = TRUE),
+        matrix_sd = sd(matrices[[instr$mat]], na.rm = TRUE)
       )
 
       if (ref_given) {
@@ -174,8 +174,8 @@ evaluation_routine <- \(matrices, instructions, out_dir = result_dir) {
             ref_nrow = nrow(matrices[[instr$ref]]),
             ref_ncol = ncol(matrices[[instr$ref]]),
             ref_na_perc = na_perc(matrices[[instr$ref]]),
-            ref_mean = mean(matrices[[instr$ref]], na.rm = T),
-            ref_sd = sd(matrices[[instr$ref]], na.rm = T)
+            ref_mean = mean(matrices[[instr$ref]], na.rm = TRUE),
+            ref_sd = sd(matrices[[instr$ref]], na.rm = TRUE)
           )
         )
       }

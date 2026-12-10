@@ -4,7 +4,7 @@
   reviewer_response_fpath,
   str_c(.dm, "_uncorrected_chronos_scores")
 )
-.pred <- F
+.pred <- FALSE
 
 
 # uncorrected Chronos scores:

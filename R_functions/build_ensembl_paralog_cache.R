@@ -26,7 +26,7 @@ build_ensembl_paralog_cache <- \(
     file.exists(file.path(path, str_c(., ".rds")))
   })
 
-  print(paste0(sum(complete, na.rm = T), " / ", length(all_files)))
+  print(paste0(sum(complete, na.rm = TRUE), " / ", length(all_files)))
 
   # each information type is queued independently, but together with
   # "ensembl_gene_id" and "hspapens_paralog_ensembl_gene". This allows
@@ -43,14 +43,14 @@ build_ensembl_paralog_cache <- \(
       for (.info in sample(ensembl_infos)) {
         message(str_c(.info, "..."))
         d <- biomaRt::getBM(
-          useCache = F,
+          useCache = FALSE,
           attributes = c(
             "ensembl_gene_id",
             "hsapiens_paralog_ensembl_gene",
             .info
           ),
           filters = c("with_hsapiens_paralog", "transcript_biotype"),
-          values = list(T, "protein_coding"),
+          values = list(TRUE, "protein_coding"),
           mart = ensembl
         ) %>%
           cacheR(str_c("ensembl_info_", .info), path)
@@ -79,7 +79,7 @@ build_ensembl_paralog_cache <- \(
 #
 #  complete <- sapply(all_files, \(.) file.exists(fp(path, str_c(., ".rds"))))
 #
-#  print(paste0(sum(complete, na.rm = T), " / ", length(all_files)))
+#  print(paste0(sum(complete, na.rm = TRUE), " / ", length(all_files)))
 #
 #  ensembl <- biomaRt::useEnsembl(biomart = "ENSEMBL_MART_ENSEMBL",
 #                                 dataset = "hsapiens_gene_ensembl",
@@ -94,12 +94,12 @@ build_ensembl_paralog_cache <- \(
 #      for (chr in sample(chromosomes)) {
 #        message(str_c(.info, ", chromosome ", chr, "..."))
 #        d <- biomaRt::getBM(
-#          useCache = F,
+#          useCache = FALSE,
 #          attributes = c("ensembl_gene_id",
 #                         "hsapiens_paralog_ensembl_gene", .info),
 #          filters = c("with_hsapiens_paralog",
 #                      "transcript_biotype", "chromosome_name"),
-#          values = list(T, "protein_coding", chr),
+#          values = list(TRUE, "protein_coding", chr),
 #          mart = ensembl) %>%
 #          cacheR(str_c("ensembl_info_", .info, "_chr_", chr), path)}}},
 #    packages = c("biomaRt", "stringr"),

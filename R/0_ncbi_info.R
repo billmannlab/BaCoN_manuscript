@@ -12,7 +12,7 @@ ncbi$url <- str_c(
 )
 
 ncbi$fpath <- file.path(cache, "NCBI", str_c("assembly_", ncbi$version))
-mkdir(ncbi$fpath)
+dir.create(ncbi$fpath, FALSE, TRUE)
 
 .fname <- str_c(ncbi$version, "_feature_table.txt.gz")
 .file <- file.path(ncbi$fpath, .fname)
@@ -21,11 +21,11 @@ if (!file.exists(.file)) {
     str_c(ncbi$url, .fname),
     .file,
     method = "curl",
-    quiet = T
+    quiet = TRUE
   )
 }
 
-feature_table <- fread(.file, check.names = T)
+feature_table <- fread(.file, check.names = TRUE)
 setnames(feature_table, tolower)
 feature_table <- feature_table[
   assembly_unit == "Primary Assembly" &
@@ -67,7 +67,7 @@ saveRDS(
 ucsc_cytobands <- get_ucsc_cytobands() %>% cacheR("UCSC_cytobands_hg38", cache)
 
 
-chr_sizes <- ucsc_cytobands[, .(chr_size = max(end, na.rm = T)), by = chr]
+chr_sizes <- ucsc_cytobands[, .(chr_size = max(end, na.rm = TRUE)), by = chr]
 
 # The gathered infos are merged into a gene database,
 # containing the chromosome arm location of each gene.

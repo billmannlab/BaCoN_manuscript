@@ -6,7 +6,7 @@
   2000
 )$predictions[order(rank)]
 
-.d[, coexpressed := F][
+.d[, coexpressed := FALSE][
   effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
   coexpressed := flag_coex(expression_gene),
   by = effect_gene
@@ -22,7 +22,7 @@
       gemini |
       thompson |
       proximity == "self-addiction"),
-  coexpressed := F
+  coexpressed := FALSE
 ]
 
 for (.fdr in 0.5) {

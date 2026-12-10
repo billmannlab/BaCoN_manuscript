@@ -227,7 +227,7 @@ for (.id in .d$preds[, unique(id)]) {
     m = whites_in_urn, # white balls in urn
     k = draws - whites_drawn, # black balls drawn
     n = (urn_size - whites_in_urn), # black balls in urn
-    # lower.tail = T tests for depletion, lower.tail = F tests for enrichment
+    # lower.tail = TRUE tests for depletion, lower.tail = FALSE tests for enrichment
     lower.tail = lower.tail,
   ),
   by = .I

@@ -1,11 +1,11 @@
 ## ---- linear regression computation ----
 
-.pred <- F
+.pred <- FALSE
 
-if (F) {
+if (FALSE) {
   for (.tag in linreg_models[, tag]) {
     .fpath <- file.path(linreg_filepath, .tag)
-    mkdir(.fpath)
+    dir.create(.fpath, FALSE, TRUE)
     for (n_jobs in 1) {
       job(
         {
@@ -92,7 +92,7 @@ if (.pred) {
 
 ## ---- linear regression computation random subsets ----
 
-if (F) {
+if (FALSE) {
   for (.ss in names(cl_subsets$random)) {
     message(.ss)
     .fpath <- file.path(
@@ -100,7 +100,7 @@ if (F) {
       str_c("random_cl_subsets_", "eff1_exp2.lineage"),
       .n
     )
-    mkdir(.fpath)
+    dir.create(.fpath, FALSE, TRUE)
 
     for (n_jobs in 1) {
       job(
@@ -164,7 +164,7 @@ linreg_models[, .(
   cache_files = sapply(
     tag,
     \(.tag) {
-      l(list.files(file.path(linreg_filepath, .tag)))
+      length(list.files(file.path(linreg_filepath, .tag)))
     }
   )
 )]

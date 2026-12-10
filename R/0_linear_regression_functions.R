@@ -28,14 +28,14 @@ work_on_cache_file <- \(instruction_file, target_file) {
     "chr_gene"
   )
   .d[, to_compute := instructions$to_compute]
-  .d[exp_gene %in% instructions$genes_to_skip, to_compute := F]
+  .d[exp_gene %in% instructions$genes_to_skip, to_compute := FALSE]
 
   .chronos_genes_oi <- .d[(to_compute), unique(get("chr_gene"))]
   pb <- progress_bar$new(
     format = "[:bar] :percent  (:current/:total, :tick_rate/s) ETA: :eta",
     total = length(.chronos_genes_oi),
     width = 75,
-    force = T
+    force = TRUE
   )
 
   for (.chr_goi in .chronos_genes_oi) {
@@ -58,7 +58,7 @@ work_on_cache_file <- \(instruction_file, target_file) {
       },
       .d[.i, get("chr_gene")],
       .d[.i, get("exp_gene")],
-      SIMPLIFY = F
+      SIMPLIFY = FALSE
     )
 
     .d[
@@ -82,7 +82,7 @@ build_lm_matrix <- \(
   colnames,
   files_needed,
   filepath,
-  return_everything = F
+  return_everything = FALSE
 ) {
   if (return_everything) {
     print("Returning everything.")
@@ -91,7 +91,7 @@ build_lm_matrix <- \(
   files_found <- gsub(
     ".rds",
     "",
-    basename(list.files(filepath, ".rds$", full.names = T))
+    basename(list.files(filepath, ".rds$", full.names = TRUE))
   )
   files_available <- intersect(files_needed, files_found)
 
@@ -99,7 +99,7 @@ build_lm_matrix <- \(
     message("Cache complete!")
   } else {
     message(str_c(
-      l(setdiff(files_needed, files_available)),
+      length(setdiff(files_needed, files_available)),
       " cache files are missing. Please compute them first."
     ))
   }
@@ -107,20 +107,18 @@ build_lm_matrix <- \(
   message("Generating list of arrays...")
 
   small_arrays <- list()
-  pb <- progbar(l(files_available))
-
   for (.f in files_available) {
     .egenes <- chunk_definition[name == .f, unlist(exp_genes)]
     .cgenes <- chunk_definition[name == .f, unlist(chr_genes)]
 
     .data <- readRDS(file.path(filepath, str_c(.f, ".rds")))
     .check <- .data[,
-      all(exp_gene == rep(.egenes, l(.cgenes))) &
-        all(chr_gene == rep(.cgenes, each = l(.egenes)))
+      all(exp_gene == rep(.egenes, length(.cgenes))) &
+        all(chr_gene == rep(.cgenes, each = length(.egenes)))
     ]
 
-    .pval_arr <- empty_array(list(.egenes, .cgenes))
-    .slope_arr <- empty_array(list(.egenes, .cgenes))
+    .pval_arr <- array(NA, c(length(.egenes), length(.cgenes)), list(.egenes, .cgenes))
+    .slope_arr <- array(NA, c(length(.egenes), length(.cgenes)), list(.egenes, .cgenes))
 
     if (.check) {
       .pval_arr[] <- .data[, get("predictor_pval")]
@@ -148,20 +146,17 @@ build_lm_matrix <- \(
     .output_arr[.i] <- -.output_arr[.i]
 
     small_arrays[[.f]] <- .output_arr
-    pb$tick()
   }
 
   message("Fill complete array...")
 
-  pb <- progbar(l(files_available))
-  complete_array <- empty_array(list(rownames, colnames))
+  complete_array <- array(NA, c(length(rownames), length(colnames)), list(rownames, colnames))
 
   for (.f in files_available) {
     complete_array[
       rownames(small_arrays[[.f]]),
       colnames(small_arrays[[.f]])
     ] <- small_arrays[[.f]]
-    pb$tick()
   }
 
   if (return_everything) {

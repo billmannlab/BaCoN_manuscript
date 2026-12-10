@@ -1,7 +1,7 @@
 ## ---- export datasets ----
 
 library(openxlsx)
-mkdir("data_export")
+dir.create("data_export", FALSE, TRUE)
 
 ev1_labels <- c(
   "buffered_gene" = "Buffered partner of the predicted gene pair",
@@ -133,8 +133,8 @@ data_export$EV1 <- data_export$EV1[
 ]
 
 data_export$EV1 <- data_export$EV1 %>%
-  merge(exp_gene_info, by = "expression_gene", all.x = T, sort = F) %>%
-  merge(eff_gene_info, by = "effect_gene", all.x = T, sort = F)
+  merge(exp_gene_info, by = "expression_gene", all.x = TRUE, sort = FALSE) %>%
+  merge(eff_gene_info, by = "effect_gene", all.x = TRUE, sort = FALSE)
 
 data_export$EV1[exp_chr_arm == eff_chr_arm, distance := abs(exp_pos - eff_pos)]
 data_export$EV1[, `:=`(
@@ -270,13 +270,13 @@ data_export$EV3 <- sapply(
       )
     ]
   },
-  simplify = F
+  simplify = FALSE
 ) %>%
   rbindlist()
 
 
 data_export$EV3 <- data_export$EV3[
-  order(score, pcc_reference, decreasing = T),
+  order(score, pcc_reference, decreasing = TRUE),
   .(
     buffered_gene = effect_gene,
     buffering_gene_ncRNA = expression_gene,
@@ -330,7 +330,7 @@ for (.n in c("EV1", "EV2", "EV3")) {
     saveWorkbook(
       .wb,
       file.path("data_export", str_c("Dataset_", .n, ".xlsx")),
-      overwrite = T
+      overwrite = TRUE
     )
   } else {
     print(setdiff(

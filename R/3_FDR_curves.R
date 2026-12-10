@@ -1,6 +1,6 @@
 .top <- 1000
 
-mkdir(file.path(fig_directory, "reviewer_response_FDR_curves"))
+dir.create(file.path(fig_directory, "reviewer_response_FDR_curves"), FALSE, TRUE)
 
 .d <- list(
   fig2 = prepare_predictions_for_plotting(
@@ -40,7 +40,7 @@ for (.n in names(.d)) {
           proximity == "self-addiction"),
         proximity_col = (proximity == "same arm, <10mbp"),
         coex_z_score = 3,
-        verbose = F
+        verbose = FALSE
       ),
       FDR_alternative = prediction_FDR(
         exp_gene_col = expression_gene,
@@ -62,7 +62,7 @@ for (.n in names(.d)) {
           proximity == "self-addiction"),
         proximity_col = (proximity == "same arm, <10mbp"),
         coex_z_score = 3,
-        verbose = F
+        verbose = FALSE
       ),
       FDR_all_non_FP = prediction_FDR(
         exp_gene_col = expression_gene,
@@ -77,7 +77,7 @@ for (.n in names(.d)) {
           proximity == "self-addiction"),
         proximity_col = (proximity == "same arm, <10mbp"),
         coex_z_score = 3,
-        verbose = F
+        verbose = FALSE
       )
     ),
     by = id

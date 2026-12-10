@@ -1,6 +1,6 @@
 .fpath <- file.path(large_cache, str_c(.dm, "_random_cell_line_subsets"))
-mkdir(.fpath)
-.pred <- T
+dir.create(.fpath, FALSE, TRUE)
+.pred <- TRUE
 
 for (.ss in names(cl_subsets$random)) {
   #Sys.sleep(20)
@@ -8,7 +8,7 @@ for (.ss in names(cl_subsets$random)) {
   .subset <- cl_subsets$random[[.ss]]
   .n <- str_c(.dm, .ss, "default_CvE", sep = "_")
 
-  if (F) {
+  if (FALSE) {
     .pcc_bacon <- BaCoN_pipeline(
       expression_matrix = gene_expression[.subset, ],
       effect_matrix = chronos[.subset, ],
@@ -34,7 +34,7 @@ for (.ss in names(cl_subsets$random)) {
   }
 
   # ComBat
-  if (F) {
+  if (FALSE) {
     for (.m in combat_methods) {
       .pcc_bacon <- BaCoN_pipeline(
         expression_matrix = combat_correction(gene_expression[.subset, ], .m),
@@ -69,7 +69,7 @@ for (.ss in names(cl_subsets$random)) {
 
   # Cholesky whitening
 
-  if (F) {
+  if (FALSE) {
     .m <- "Cholesky"
 
     .pcc_bacon <- BaCoN_pipeline(
@@ -98,7 +98,7 @@ for (.ss in names(cl_subsets$random)) {
 
   ## ---- linear regression finalization random subsets ----
 
-  if (F) {
+  if (FALSE) {
     # requires the linreg cache files with random subsets to be computed.
     linreg_array <- build_lm_matrix(
       rownames = expression_genes,

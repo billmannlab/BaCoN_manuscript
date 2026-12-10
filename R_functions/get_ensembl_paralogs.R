@@ -3,16 +3,16 @@
 get_ensembl_paralogs <- \(
   path,
   min_identity = NA,
-  include_ensembl_families = F,
-  only_pairs = T
+  include_ensembl_families = FALSE,
+  only_pairs = TRUE
 ) {
   ensembl_paralogs <- sapply(
-    list.files(path, full.names = T),
+    list.files(path, full.names = TRUE),
     \(.) {
       x <- readRDS(.)
       setDT(x)
     },
-    simplify = F
+    simplify = FALSE
   ) %>%
     Reduce(
       \(x1, x2) {
@@ -47,8 +47,8 @@ get_ensembl_paralogs <- \(
 
   ensembl_paralogs <- ensembl_paralogs[,
     .(
-      ident_min = min(identity, na.rm = T),
-      ident_max = max(identity, na.rm = T)
+      ident_min = min(identity, na.rm = TRUE),
+      ident_max = max(identity, na.rm = TRUE)
     ),
     by = .(id1, id2, name1, name2, subtype, orthology_type)
   ]
@@ -64,7 +64,7 @@ get_ensembl_paralogs <- \(
   #                                      union(name1, name2)],
   #                     \(g) {union(ensembl_paralogs[name1 == g, name2],
   #                                 ensembl_paralogs[name2 == g, name1])},
-  #                     simplify = F)
+  #                     simplify = FALSE)
   #  ensembl_paralogs[, family_size := mapply(
   #    \(g1, g2) {length(union(families[[g1]], families[[g2]]))}, name1, name2)]
 
@@ -72,7 +72,7 @@ get_ensembl_paralogs <- \(
   #
   #  families <- list()
   #  fam_counter <- 1
-  #  pb <- progress::progress_bar$new(width = 50, total = ensembl_paralogs[, .N], force = T)
+  #  pb <- progress::progress_bar$new(width = 50, total = ensembl_paralogs[, .N], force = TRUE)
   #  while ("none" %in% d[, fam_id]) {
   #    n <- str_c("family_", fam_counter)
   #    families[[n]] <- d[fam_id == "none"][1, c(id1, id2)]
@@ -95,14 +95,14 @@ get_ensembl_paralogs <- \(
 
   #if (!include_ensembl_families) {
   ensembl_paralogs <- copy(ensembl_paralogs)[,
-    .(ident = max(ident_max, na.rm = T)),
+    .(ident = max(ident_max, na.rm = TRUE)),
     by = .(sorted_pair, orthology_type, subtype)
   ]
   #  }
 
   #  if (include_ensembl_families) {
   #    ensembl_paralogs <- copy(ensembl_paralogs)[
-  #      , .(ident = max(ident_max, na.rm = T)),
+  #      , .(ident = max(ident_max, na.rm = TRUE)),
   #      by = .(sorted_pair, orthology_type, subtype, family_size, fam_id)]
   #    }
 
