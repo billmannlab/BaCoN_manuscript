@@ -3,12 +3,13 @@
 library(data.table)
 library(readxl)
 
-#library(tidyverse); 
+#library(tidyverse);
 
 library(magrittr)
 library(stringr)
 library(dplyr)
-library(ggplot2); theme_set(theme_classic())
+library(ggplot2)
+theme_set(theme_classic())
 
 library(sva) # ComBat
 library(whitening) # whitening
@@ -33,8 +34,10 @@ library(igraph) # networks
 #devtools::load_all("D:/Promotion_projects_github/TR.R.utils/")
 
 # load BaCoN package
-if (F) {devtools::install_github("billmannlab/BaCoN")}
+if (F) {
+  devtools::install_github("billmannlab/BaCoN")
+}
 
-# load BaCoN library. The package is loaded locally here. 
+# load BaCoN library. The package is loaded locally here.
 devtools::load_all("D:/Promotion_projects_github/BaCoN_package/")
 #library(BaCoN)

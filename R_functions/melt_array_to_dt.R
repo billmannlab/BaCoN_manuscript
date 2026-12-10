@@ -3,9 +3,12 @@
 
 ## ---- melt_array_to_dt function ----
 
-melt_array_to_dt <- \(data, row.name = "row",
-                      col.name = "col",
-                      value.name = "value") {
+melt_array_to_dt <- \(
+  data,
+  row.name = "row",
+  col.name = "col",
+  value.name = "value"
+) {
   output <- list()
 
   if (!base::is.null(rownames(data))) {
