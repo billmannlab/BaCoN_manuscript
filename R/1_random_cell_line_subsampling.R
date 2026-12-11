@@ -100,6 +100,7 @@ for (.ss in names(cl_subsets$random)) {
 
   if (FALSE) {
     # requires the linreg cache files with random subsets to be computed.
+    # Cache title: str_c(.dm, "default_CvE_linreg_matrix", "eff1_exp2.lineage", .ss, sep = "_")
     linreg_array <- build_lm_matrix(
       rownames = expression_genes,
       colnames = chronos_genes,
@@ -109,20 +110,7 @@ for (.ss in names(cl_subsets$random)) {
         str_c("random_cl_subsets_", "eff1_exp2.lineage"),
         .ss
       )
-    ) %>%
-      cacheR(
-        str_c(
-          .dm,
-          "default_CvE_linreg_matrix",
-          "eff1_exp2.lineage",
-          .ss,
-          sep = "_"
-        ),
-        file.path(
-          linreg_filepath,
-          str_c("random_cl_subsets_", "eff1_exp2.lineage")
-        )
-      )
+    )
 
     if (.pred) {
       list(linreg_matrix = linreg_array, ref = CvE_PCC) %>%

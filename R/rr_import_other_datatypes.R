@@ -49,7 +49,7 @@ copy_numbers_complete <- file.path(
   depmap_filepath,
   str_c(.dm, "_OmicsCNGene.csv")
 ) %>%
-  import_depmap()
+  BaconData::import_depmap()
 # A few genes with missing data are discarded.
 copy_numbers <- copy_numbers_complete[,
   apply(copy_numbers_complete, 2, na_perc) == 0
@@ -64,7 +64,7 @@ copy_numbers <- copy_numbers_complete[, expression_genes_with_cnv]
 
 # RNAi based Demeter dependency scores
 
-demeter_complete <- import_depmap(
+demeter_complete <- BaconData::import_depmap(
   file.path(
     "D:",
     "Promotion_databases",
@@ -214,7 +214,7 @@ if (.dm == "23Q2") {
 
 
 if (.dm == "24Q2") {
-  loss_status_complete <- import_depmap(
+  loss_status_complete <- BaconData::import_depmap(
     file.path(
       depmap_filepath,
       str_c(.dm, "_OmicsSomaticMutationsMatrixDamaging.csv")

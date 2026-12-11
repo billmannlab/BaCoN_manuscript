@@ -103,10 +103,9 @@ TopPredEnrichment_DM <- \(x, th) {
     na.rm = TRUE
   )
 
-  sorted_gene_pairs <- apply(
-    mat_melt[, c("expression_gene", "effect_gene")],
-    1,
-    \(x) str_c(sort(x), collapse = "_")
+  sorted_gene_pairs <- sort_gene_pairs(
+    mat_melt$expression_gene,
+    mat_melt$effect_gene
   )
 
   df <- mat_melt %>%

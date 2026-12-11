@@ -8,16 +8,16 @@ dir.create(.fpath, FALSE, TRUE)
 
 # Start jobs
 
-for (i in 1) {
-  job({
-    .reordered_chunks <- chunk_definition[set == "default"][sample(1:.N)]
-    .genes_to_skip <- genes_excluded_from_lm
-    .formula_to_use <- linreg_models[tag == .tag, formula]
-    for (.n in .reordered_chunks[, name]) {
-      .fname <- str_c("lm_cache_")
-    }
-  })
+#for (i in 1) {
+#  job({
+.reordered_chunks <- chunk_definition[set == "default"][sample(1:.N)]
+.genes_to_skip <- genes_excluded_from_lm
+.formula_to_use <- linreg_models[tag == .tag, formula]
+for (.n in .reordered_chunks[, name]) {
+  .fname <- str_c("lm_cache_")
 }
+#  })
+#}
 
 ##### ----
 

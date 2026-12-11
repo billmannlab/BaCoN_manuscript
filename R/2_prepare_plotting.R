@@ -34,25 +34,13 @@ paralog_set_titles <- factor(
   )
 )
 
+# Cache title: str_c(.dm, "_PCC_z_scores")
 pcc_z_scores <- sapply(
   0:3,
   \(.z) {
     mean(CvE_PCC, na.rm = TRUE) + .z * sd(CvE_PCC, na.rm = TRUE)
   }
-) %>%
-  cacheR(str_c(.dm, "_PCC_z_scores"), cache)
-
-
-## ---- diversity_index function ----
-
-diversity_index <- \(set1, set2, .i = 0.5) {
-  if (base::length(set1) != base::length(set2)) {
-    warning("Set size is not equal!")
-  }
-  x <- cumsum(base::sort(table(c(set1, set2)), decreasing = TRUE))
-  max_possible <- sum(base::length(set1), base::length(set2)) * .i
-  return(base::length(x[which(x <= max_possible)]) / max_possible)
-}
+)
 
 
 ## ---- FDR function ----
@@ -196,7 +184,7 @@ prepare_predictions_for_plotting <- \(
         n_thompson = sum(thompson),
         n_self_addiction = sum(expression_gene == effect_gene),
         n_neighbors = sum(proximity, na.rm = TRUE),
-        div_ind_0.5 = diversity_index(expression_gene, effect_gene, 0.5),
+        div_ind_0.5 = BaconData::diversity_index(expression_gene, effect_gene, 0.5),
         FDR = if (include_FDR) tail(FDR, 1) else NA_real_
       ),
       by = .(

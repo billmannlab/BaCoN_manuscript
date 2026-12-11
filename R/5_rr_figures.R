@@ -46,10 +46,14 @@ coessentiality <- local({
   array(NA, sapply(.dnames, length), .dnames)
 })
 
-coessentiality[,,"PCC"] <- cor(chronos, use = pco) %>% cacheR(str_c(.dm, "_default_CoEss_PCC"), cache_filepath)
-coessentiality[,,"Cholesky"] <- cor(t(whitening::whiten(t(chronos), method = .m)), use = pco) %>% cacheR(str_c(.dm, "_default_CoEss_PCC_whitening_Cholesky"), cache_filepath)
-coessentiality[,,"PCA"] <- cor(t(whitening::whiten(t(chronos), method = .m)), use = pco) %>% cacheR(str_c(.dm, "_default_CoEss_PCC_whitening_PCA"), cache_filepath)
-coessentiality[,,"ComBat"] <- cor(combat_correction(chronos, "lineage"), use = pco) %>% cacheR(str_c(.dm, "_default_CoEss_PCC_ComBat_lineage"), cache_filepath)
+# Cache title: str_c(.dm, "_default_CoEss_PCC")
+coessentiality[,,"PCC"] <- cor(chronos, use = pco)
+# Cache title: str_c(.dm, "_default_CoEss_PCC_whitening_Cholesky")
+coessentiality[,,"Cholesky"] <- cor(t(whitening::whiten(t(chronos), method = .m)), use = pco)
+# Cache title: str_c(.dm, "_default_CoEss_PCC_whitening_PCA")
+coessentiality[,,"PCA"] <- cor(t(whitening::whiten(t(chronos), method = .m)), use = pco)
+# Cache title: str_c(.dm, "_default_CoEss_PCC_ComBat_lineage")
+coessentiality[,,"ComBat"] <- cor(combat_correction(chronos, "lineage"), use = pco)
 
 for (.n in c("PCC", "Cholesky", "PCA", "ComBat")) {
   message(.n)

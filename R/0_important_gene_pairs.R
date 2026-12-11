@@ -14,17 +14,15 @@ all_complete_genes <- union(
 
 # Coexpressed genes
 
+# Cache title: str_c(.dm, "_coexpression_default_z_normalized")
 coexpression_default_z <- {
   x <- cor(gene_expression, use = pco)
   x <- x %>% `diag<-`(NA)
   x <- (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
-} %>%
-  cacheR(
-    str_c(.dm, "_coexpression_default_z_normalized"),
-    file.path(cache, str_c(.dm, "_coexpression"))
-  )
+}
 
 
+# Cache title: coexpressed_z3
 important_pairs_default$coexpressed_z3 <- {
   x <- coexpression_default_z %>%
     melt_array_to_dt("gene1", "gene2", "coex_z")
@@ -32,8 +30,7 @@ important_pairs_default$coexpressed_z3 <- {
   x <- x[coex_z >= 3]
   x[, sorted_pair := sort_gene_pairs(gene1, gene2)]
   x[gene1 != gene2, get("sorted_pair")]
-} %>%
-  cacheR("coexpressed_z3", .fpath)
+}
 
 
 important_pairs_default$ensembl_ident_20_50 <- paralog_pairs$ensembl[
@@ -52,118 +49,32 @@ armwise_gene_combinations <- list()
 
 message("Same arm...")
 
-armwise_gene_combinations$same_arm_default <- rbindlist(
-  sapply(
-    chromosome_arms,
-    \(.arm) {
-      .gdb <- gene_database[chromosome_arm == .arm]
-      .all_genes <- gene_database[
-        chromosome_arm == .arm,
-        intersect(symbol, all_default_genes)
-      ]
-      .all_combinations <- data.table(
-        arm = .arm,
-        expand.grid(
-          gene1 = .all_genes,
-          gene2 = .all_genes,
-          stringsAsFactors = FALSE
-        )
-      )
-      .all_combinations <- .all_combinations %>%
-        merge(
-          .gdb[, .(gene1 = symbol, pos1 = position)],
-          by = "gene1",
-          all.x = TRUE
-        ) %>%
-        merge(
-          .gdb[, .(gene2 = symbol, pos2 = position)],
-          by = "gene2",
-          all.x = TRUE
-        )
+armwise_gene_combinations$same_arm_default <- BaconData::proximity_pairs_ncbi[
+  gene1 %in% all_default_genes & gene2 %in% all_default_genes,
+  .(sorted_pair, arm, distance)
+]
 
-      .all_combinations[, `:=`(
-        distance = abs(pos1 - pos2),
-        sorted_pair = sort_gene_pairs(gene1, gene2)
-      )]
-
-      .all_combinations <- distinct(
-        .all_combinations[gene1 != gene2, .(sorted_pair, arm, distance)]
-      )
-      .all_combinations
-    },
-    simplify = FALSE
-  )
-) %>%
-  cacheR("armwise_gene_combinations_same_arm_default", .fpath)
-
-
-armwise_gene_combinations$same_arm_complete <- rbindlist(
-  sapply(
-    chromosome_arms,
-    \(.arm) {
-      .gdb <- gene_database[chromosome_arm == .arm]
-      .all_genes <- gene_database[
-        chromosome_arm == .arm,
-        intersect(symbol, all_complete_genes)
-      ]
-      .all_combinations <- data.table(
-        arm = .arm,
-        expand.grid(
-          gene1 = .all_genes,
-          gene2 = .all_genes,
-          stringsAsFactors = FALSE
-        )
-      )
-      .all_combinations <- .all_combinations %>%
-        merge(
-          .gdb[, .(gene1 = symbol, pos1 = position)],
-          by = "gene1",
-          all.x = TRUE
-        ) %>%
-        merge(
-          .gdb[, .(gene2 = symbol, pos2 = position)],
-          by = "gene2",
-          all.x = TRUE
-        )
-
-      .all_combinations[, `:=`(
-        distance = abs(pos1 - pos2),
-        sorted_pair = sort_gene_pairs(gene1, gene2)
-      )]
-
-      .all_combinations <- distinct(.all_combinations[
-        gene1 != gene2,
-        .(sorted_pair, arm, distance)
-      ])
-      .all_combinations
-    },
-    simplify = FALSE
-  )
-) %>%
-  cacheR("armwise_gene_combinations_same_arm_complete", .fpath)
+armwise_gene_combinations$same_arm_complete <- BaconData::proximity_pairs_ncbi[
+  gene1 %in% all_complete_genes & gene2 %in% all_complete_genes,
+  .(sorted_pair, arm, distance)
+]
 
 
 # cutoff at 10 Mbp
 
 proximity_threshold <- 1e7
 
+# Cache title: str_c("proximity", proximity_threshold, "mbp", "default", sep = "_")
 important_pairs_default$proximity <- armwise_gene_combinations$same_arm_default[
   distance <= proximity_threshold,
   get("sorted_pair")
-] %>%
-  cacheR(
-    str_c("proximity", proximity_threshold, "mbp", "default", sep = "_"),
-    .fpath
-  )
+]
 
+# Cache title: str_c("proximity", proximity_threshold, "mbp", "complete", sep = "_")
 important_pairs_complete$proximity <- armwise_gene_combinations$same_arm_complete[
   distance <= proximity_threshold,
   get("sorted_pair")
-] %>%
-  cacheR(
-    str_c("proximity", proximity_threshold, "mbp", "complete", sep = "_"),
-    .fpath
-  )
+]
 
 
 message(ifelse(
@@ -234,6 +145,7 @@ important_pairs_complete$proximity_l20_mbp <-
 
 message("Same chromosome...")
 
+# Cache title: same_chromosome_default
 important_pairs_default$same_chromosome <- sapply(
   chromosomes[1:24],
   \(.chr) {
@@ -261,8 +173,7 @@ important_pairs_default$same_chromosome <- sapply(
   simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
-  unique() %>%
-  cacheR("same_chromosome_default", .fpath)
+  unique()
 
 important_pairs_default$syntenic_ensembl <- intersect(
   important_pairs_default$same_chromosome,
@@ -288,6 +199,7 @@ important_pairs_default$syntenic_no_ensembl_no_ohnologs <- setdiff(
 )
 
 
+# Cache title: same_chromosome_complete
 important_pairs_complete$same_chromosome <- sapply(
   chromosomes[1:24],
   \(.chr) {
@@ -315,12 +227,12 @@ important_pairs_complete$same_chromosome <- sapply(
   simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
-  unique() %>%
-  cacheR("same_chromosome_complete", .fpath)
+  unique()
 
 message("Different arm...")
 
 
+# Cache title: different_arm_default
 important_pairs_default$different_arm <- sapply(
   chromosomes,
   \(.chr) {
@@ -386,10 +298,10 @@ important_pairs_default$different_arm <- sapply(
   simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
-  unique() %>%
-  cacheR("different_arm_default", .fpath)
+  unique()
 
 
+# Cache title: different_arm_complete
 important_pairs_complete$different_arm <- sapply(
   chromosomes,
   \(.chr) {
@@ -457,13 +369,13 @@ important_pairs_complete$different_arm <- sapply(
   simplify = FALSE
 ) %>%
   Reduce(c, .) %>%
-  unique() %>%
-  cacheR("different_arm_complete", .fpath)
+  unique()
 
 
 if (FALSE) {
   message("Different chromosomes...")
 
+  # Cache title: different_chromosome_default
   important_pairs_default$different_chromosome <- sapply(
     seq_along(1:23),
     \(.i) {
@@ -500,9 +412,9 @@ if (FALSE) {
     simplify = FALSE
   ) %>%
     Reduce(c, .) %>%
-    unique() %>%
-    cacheR("different_chromosome_default", .fpath)
+    unique()
 
+  # Cache title: different_chromosome_complete
   important_pairs_complete$different_chromosome <- sapply(
     seq_along(1:23),
     \(.i) {
@@ -539,6 +451,5 @@ if (FALSE) {
     simplify = FALSE
   ) %>%
     Reduce(c, .) %>%
-    unique() %>%
-    cacheR("different_chromosome_complete", .fpath)
+    unique()
 }

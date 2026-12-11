@@ -13,10 +13,9 @@ theme_set(theme_classic())
 
 library(sva) # ComBat
 library(whitening) # whitening
-library(job) # run multiple R commands in separate sessions
-library(progress) # display progress bars
-library(biomaRt) # request data from NCBI database
-#library(UCSC.utils) # Cytoband information
+#library(job) # run multiple R commands in separate sessions
+#library(progress) # display progress bars
+#library(biomaRt) # request data from NCBI database
 
 # load packages required for plotting
 
@@ -24,14 +23,8 @@ library(BSgenome.Hsapiens.UCSC.hg38) # circos plots
 library(circlize) # circos plots
 library(ComplexHeatmap) # heatmaps
 library(scattermore) # large scatter plots
-#library(pheatmap)
 library(viridis)
 library(igraph) # networks
-
-# load utility package
-#if (FALSE) {devtools::install_github("thorohde/TR.R.utils")}
-#library(TR.R.utils)
-#devtools::load_all("D:/Promotion_projects_github/TR.R.utils/")
 
 # load BaCoN package
 if (FALSE) {
@@ -39,5 +32,7 @@ if (FALSE) {
 }
 
 # load BaCoN library. The package is loaded locally here.
-devtools::load_all("D:/Promotion_projects_github/BaCoN_package/")
-#library(BaCoN)
+devtools::load_all("D:/Promotion_projects_github/BaCoN/CRISPRBaCoN/")
+
+# load BaconData locally
+devtools::load_all("D:/Promotion_projects_github/BaCoN/BaconData")

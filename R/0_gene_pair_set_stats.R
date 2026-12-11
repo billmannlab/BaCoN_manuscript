@@ -9,6 +9,7 @@ gene_pair_set_stats <- list()
 for (.n in names(paralog_pairs)) {
   .set_size <- paralog_pairs[[.n]][, .N]
   for (.s in c("default", "complete")) {
+    # Cache title: str_c("gene_pair_set_stats", .s, .n, sep = "_")
     gene_pair_set_stats[[str_c(.s, "_", .n)]] <- {
       x <- readRDS(file.path(
         .fpath1,
@@ -31,12 +32,12 @@ for (.n in names(paralog_pairs)) {
         gene_pair_set_size = .set_size,
         hits = sum(x, na.rm = TRUE)
       )
-    } %>%
-      cacheR(str_c("gene_pair_set_stats", .s, .n, sep = "_"), .fpath2)
+    }
 
     if (.s == "complete") {
       .set_size <- paralog_pairs[[.n]][, .N]
 
+      # Cache title: str_c("gene_pair_set_stats", "dynamic_range_combinations", .n, sep = "_")
       gene_pair_set_stats[[str_c("dynamic_range_combinations", .n)]] <-
         sapply(
           dynamic_range_combinations[, id],
@@ -57,16 +58,7 @@ for (.n in names(paralog_pairs)) {
           },
           simplify = FALSE
         ) %>%
-        rbindlist() %>%
-        cacheR(
-          str_c(
-            "gene_pair_set_stats",
-            "dynamic_range_combinations",
-            .n,
-            sep = "_"
-          ),
-          .fpath2
-        )
+        rbindlist()
     }
   }
 }
@@ -78,6 +70,7 @@ for (.n in names(paralog_pairs)) {
 for (.n in names(important_pairs_default)) {
   message(.s, ", ", .n)
   .set_size <- length(important_pairs_default[[.n]])
+  # Cache title: str_c("gene_pair_set_stats", .s, .n, sep = "_")
   gene_pair_set_stats[[str_c(.s, "_", .n)]] <- {
     x <- readRDS(file.path(
       .fpath1,
@@ -92,8 +85,7 @@ for (.n in names(important_pairs_default)) {
       gene_pair_set_size = .set_size,
       hits = sum(x, na.rm = TRUE)
     )
-  } %>%
-    cacheR(str_c("gene_pair_set_stats", .s, .n, sep = "_"), .fpath2)
+  }
 }
 
 # Important pairs complete
@@ -103,6 +95,7 @@ for (.n in names(important_pairs_default)) {
 for (.n in names(important_pairs_complete)) {
   message(.s, ", ", .n)
   .set_size <- length(important_pairs_complete[[.n]])
+  # Cache title: str_c("gene_pair_set_stats", .s, .n, sep = "_")
   gene_pair_set_stats[[str_c(.s, "_", .n)]] <- {
     x <- readRDS(file.path(
       .fpath1,
@@ -117,8 +110,7 @@ for (.n in names(important_pairs_complete)) {
       gene_pair_set_size = .set_size,
       hits = sum(x, na.rm = TRUE)
     )
-  } %>%
-    cacheR(str_c("gene_pair_set_stats", .s, .n, sep = "_"), .fpath2)
+  }
 }
 
 gene_pair_set_stats <- gene_pair_set_stats %>% rbindlist()

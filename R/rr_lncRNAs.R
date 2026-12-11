@@ -1,47 +1,20 @@
 ## ---- reviewer response ncRNAs ----
 
-ge_with_RNAs_complete <- import_depmap(
+ge_with_RNAs_complete <- BaconData::import_depmap(
   file.path(
     "D:",
     "Promotion_databases",
     "depmap",
     "24Q2",
     "24Q2_OmicsExpressionAllGenesTPMLogp1Profile.csv"
-  )
+  ),
+  retain_unsuffixed = TRUE
 )
 
 
-gene_database_with_ncRNA <- feature_table[
-  symbol %in%
-    colnames(ge_with_RNAs_complete) &
-    x..feature %in% c("gene", "ncRNA")
+gene_database_with_ncRNA <- copy(BaconData::gene_database_ncbi_rna)[
+  symbol %in% colnames(ge_with_RNAs_complete)
 ]
-
-
-for (.chr in ucsc_cytobands[, unique(chr)]) {
-  for (.arm in ucsc_cytobands[chr == .chr, arm]) {
-    .x <- copy(ucsc_cytobands[chr == .chr & arm == .arm])
-    gene_database_with_ncRNA[
-      chromosome == .chr & start >= .x[, start] & end <= .x[, end],
-      arm := .arm
-    ]
-  }
-}
-
-# for some genes / lcRNAs, the database contains multiple entries.
-# for these entries, the start and end position is approximated as median,
-# to be more outlier-resilient
-
-gene_database_with_ncRNA <- gene_database_with_ncRNA[
-  class %in% c("protein_coding", "lncRNA", "miRNA", "snRNA", "ncRNA"),
-  .(start = median(start, na.rm = TRUE), end = median(end, na.rm = TRUE)),
-  by = .(class, chromosome, strand, arm, symbol, geneid)
-]
-
-gene_database_with_ncRNA[, `:=`(
-  chromosome_arm = str_c("chr", chromosome, arm),
-  position = round((start + end) / 2, 0)
-)]
 
 
 exp_gene_info_all <- copy(gene_database_with_ncRNA[, .(

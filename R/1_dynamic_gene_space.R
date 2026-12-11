@@ -1,11 +1,11 @@
 ## ---- dynamic gene range ----
 
+# Cache title: str_c(.dm, "_complete_CvE_PCC")
 CvE_PCC_complete <- cor(
   gene_expression_complete[cl_subset_default, ],
   chronos_complete[cl_subset_default, ],
   use = pco
-) %>%
-  cacheR(str_c(.dm, "_complete_CvE_PCC"), large_cache)
+)
 
 .pred <- FALSE
 

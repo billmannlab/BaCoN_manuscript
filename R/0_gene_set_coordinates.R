@@ -14,41 +14,23 @@ complete_template <- array(FALSE, c(length(colnames(gene_expression_complete)), 
 
 for (.n in names(paralog_pairs)) {
   message(.n)
+  # Cache title: str_c("gene_set_coordinates_default_paralogs", .n, paralog_pairs[[.n]][, .N], "pairs", sep = "_")
   .d <- {
     x <- default_template
     x[coords_of_pairs(x, paralog_pairs[[.n]]$sorted_pair)] <- TRUE
     x
-  } %>%
-    cacheR(
-      str_c(
-        "gene_set_coordinates_default_paralogs",
-        .n,
-        paralog_pairs[[.n]][, .N],
-        "pairs",
-        sep = "_"
-      ),
-      .fpath
-    )
+  }
 }
 
 
 for (.n in names(important_pairs_default)) {
   message(.n)
+  # Cache title: str_c("gene_set_coordinates_default", .n, length(important_pairs_default[[.n]]), "pairs", sep = "_")
   .d <- {
     x <- default_template
     x[coords_of_pairs(x, important_pairs_default[[.n]])] <- TRUE
     x
-  } %>%
-    cacheR(
-      str_c(
-        "gene_set_coordinates_default",
-        .n,
-        length(important_pairs_default[[.n]]),
-        "pairs",
-        sep = "_"
-      ),
-      .fpath
-    )
+  }
 }
 
 
@@ -56,39 +38,21 @@ for (.n in names(important_pairs_default)) {
 
 for (.n in names(paralog_pairs)) {
   message(.n)
+  # Cache title: str_c("gene_set_coordinates_complete_paralogs", .n, paralog_pairs[[.n]][, .N], "pairs", sep = "_")
   .d <- {
     x <- complete_template
     x[coords_of_pairs(x, paralog_pairs[[.n]]$sorted_pair)] <- TRUE
     x
-  } %>%
-    cacheR(
-      str_c(
-        "gene_set_coordinates_complete_paralogs",
-        .n,
-        paralog_pairs[[.n]][, .N],
-        "pairs",
-        sep = "_"
-      ),
-      .fpath
-    )
+  }
 }
 
 
 for (.n in names(important_pairs_complete)) {
   message(.n)
+  # Cache title: str_c("gene_set_coordinates_complete", .n, length(important_pairs_complete[[.n]]), "pairs", sep = "_")
   .d <- {
     x <- complete_template
     x[coords_of_pairs(x, important_pairs_complete[[.n]])] <- TRUE
     x
-  } %>%
-    cacheR(
-      str_c(
-        "gene_set_coordinates_complete",
-        .n,
-        length(important_pairs_complete[[.n]]),
-        "pairs",
-        sep = "_"
-      ),
-      .fpath
-    )
+  }
 }

@@ -148,8 +148,8 @@ evaluation_routine <- \(matrices, instructions, out_dir = result_dir) {
     ref_given <- "ref" %in% names(instr)
 
     if (!ref_given) {
-      collect_predictions(matrix = matrices[[instr$mat]], pairs = n_pairs) %>%
-        cacheR(str_c(id, "_predictions"), file.path(out_dir, "predictions"))
+      # Cache title: str_c(id, "_predictions")
+      collect_predictions(matrix = matrices[[instr$mat]], pairs = n_pairs)
 
       #      if (any(c("spearman") %in% instr$add)) {
       #        warning("Instructions require reference matrix, but none is provided.")
@@ -158,6 +158,7 @@ evaluation_routine <- \(matrices, instructions, out_dir = result_dir) {
 
     #if ("matrix_stats" %in% instr$add) {
     message("Collecting matrix stats...")
+    # Cache title: str_c(id, "_matrix_stats")
     {
       .stats <- list(
         nrow = nrow(matrices[[instr$mat]]),
@@ -180,16 +181,15 @@ evaluation_routine <- \(matrices, instructions, out_dir = result_dir) {
         )
       }
       .stats
-    } %>%
-      cacheR(str_c(id, "_matrix_stats"), file.path(out_dir, "matrix_stats"))
+    }
 
     if (ref_given) {
+      # Cache title: str_c(id, "_predictions")
       collect_predictions(
         matrix = matrices[[instr$mat]],
         reference_matrix = matrices[[instr$ref]],
         pairs = n_pairs
-      ) %>%
-        cacheR(str_c(id, "_predictions"), file.path(out_dir, "predictions"))
+      )
     }
 
     if ("sample_scores" %in% instr$add) {
@@ -200,8 +200,8 @@ evaluation_routine <- \(matrices, instructions, out_dir = result_dir) {
       if (ref_given) {
         .scores$reference <- matrices[[instr$ref]][ss]
       }
-      .scores %>%
-        cacheR(str_c(id, "_sample_scores"), file.path(out_dir, "sample_scores"))
+      # Cache title: str_c(id, "_sample_scores")
+      .scores
     }
   }
 }

@@ -13,17 +13,20 @@
 
 ## ---- import DepMap ----
 
-chronos_complete <- file.path(
-  depmap_filepath,
-  str_c(.dm, "_CRISPRGeneEffect.csv")
-) %>%
-  import_depmap(impute = TRUE) # impute missing values with colmeans
+# chronos_complete <- file.path(
+#   depmap_filepath,
+#   str_c(.dm, "_CRISPRGeneEffect.csv")
+# ) %>%
+#   BaconData::import_depmap(impute = TRUE) # impute missing values with colmeans
 
-gene_expression_complete <- file.path(
-  depmap_filepath,
-  str_c(.dm, "_OmicsExpressionProteinCodingGenesTPMLogp1.csv")
-) %>%
-  import_depmap()
+# gene_expression_complete <- file.path(
+#   depmap_filepath,
+#   str_c(.dm, "_OmicsExpressionProteinCodingGenesTPMLogp1.csv")
+# ) %>%
+#   BaconData::import_depmap()
+
+chronos_complete <- targets::tar_read(chronos_complete)
+gene_expression_complete <- targets::tar_read(gene_expression_complete)
 
 
 ## ---- filter DepMap ----
@@ -62,7 +65,7 @@ if (.dm == "24Q2") {
     depmap_filepath,
     str_c(.dm, "_CRISPRGeneEffectUncorrected.csv")
   ) %>%
-    import_depmap(impute = TRUE)
+    BaconData::import_depmap(impute = TRUE)
 
   chronos_uncorrected <- chronos_uncorrected_complete[
     cl_subset_default,

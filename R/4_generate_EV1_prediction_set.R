@@ -3,6 +3,7 @@
 .fpath <- file.path(large_cache, str_c(.dm, "_EV1"))
 dir.create(.fpath, FALSE, TRUE)
 
+# Cache title: str_c(.dm, "_template")
 template <- {
   x <- data.table(
     expression_gene = rep(expression_genes, length(chronos_genes)),
@@ -18,8 +19,7 @@ template <- {
     self_addiction = expression_gene == effect_gene,
     neighbor = sorted_pair %in% important_pairs_default$proximity
   )]
-} %>%
-  cacheR(str_c(.dm, "_template"), file.path(large_cache, str_c(.dm, "_EV1")))
+}
 
 
 .i <- 5000

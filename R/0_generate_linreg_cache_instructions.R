@@ -10,6 +10,7 @@ for (.tag in linreg_models[, tag]) {
     .cl <- cl_subset_default
     .to_skip <- unexpressed_genes
 
+    # Cache title: .fname
     list(
       chunk_name = .cn,
       genes_to_skip = .to_skip,
@@ -19,8 +20,7 @@ for (.tag in linreg_models[, tag]) {
       lm_formula = linreg_models[tag == .tag, formula],
       expression_genes = chunk_definition[name == .cn, unlist(exp_genes)],
       chronos_genes = chunk_definition[name == .cn, unlist(chr_genes)]
-    ) %>%
-      cacheR(.fname, .fpath, FALSE)
+    )
   }
 
   # for lineage, we need the entire gene space
@@ -28,6 +28,7 @@ for (.tag in linreg_models[, tag]) {
   if (.tag == "eff1_exp2.lineage") {
     for (.cn in chunk_definition[, name]) {
       .fname <- str_c("lm_cache_instructions", .tag, .cn, sep = "_")
+      # Cache title: .fname
       list(
         chunk_name = .cn,
         genes_to_skip = unexpressed_genes,
@@ -37,8 +38,7 @@ for (.tag in linreg_models[, tag]) {
         lm_formula = linreg_models[tag == .tag, formula],
         expression_genes = chunk_definition[name == .cn, unlist(exp_genes)],
         chronos_genes = chunk_definition[name == .cn, unlist(chr_genes)]
-      ) %>%
-        cacheR(.fname, .fpath, FALSE)
+      )
     }
   }
 }
@@ -68,6 +68,7 @@ for (.n in names(cl_subsets$random)) {
         chronos_complete[.subset, .chr_genes]
       )
 
+      # Cache title: .fname
       list(
         chunk_name = .cn,
         genes_to_skip = unexpressed_genes,
@@ -79,8 +80,7 @@ for (.n in names(cl_subsets$random)) {
         lm_formula = linreg_models[tag == .tag, formula],
         expression_genes = .exp_genes,
         chronos_genes = .chr_genes
-      ) %>%
-        cacheR(.fname, .fpath, FALSE)
+      )
     }
   }
 }
