@@ -87,16 +87,19 @@ fig5_data$linreg_top_preds <- prepare_predictions_for_plotting(
 )$predictions
 
 # Cache title: 23Q2_default_CvE_linreg_matrix_eff1_exp2.lineage
-lm_matrix_lineage_complete <- build_lm_matrix(
-  rownames = colnames(gene_expression_complete),
-  colnames = colnames(chronos_complete),
-  files_needed = chunk_definition[, name],
-  filepath = file.path(
-    large_cache_filepath,
-    str_c(.dm, "_linear_regression_new_and_clean"),
-    "eff1_exp2.lineage"
-  )
-)
+lm_matrix_lineage_complete <- targets::tar_read(
+  linear_regression_dm23Q2_complete_CvE_lineage
+)$scores
+# lm_matrix_lineage_complete <- build_lm_matrix(
+#   rownames = colnames(gene_expression_complete),
+#   colnames = colnames(chronos_complete),
+#   files_needed = chunk_definition[, name],
+#   filepath = file.path(
+#     large_cache_filepath,
+#     str_c(.dm, "_linear_regression_new_and_clean"),
+#     "eff1_exp2.lineage"
+#   )
+# )
 
 fig5_data$linreg_all_scores <- lm_matrix_lineage_complete %>%
   melt_array_to_dt("expression_gene", "effect_gene", "mlog10_pval")

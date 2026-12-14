@@ -71,11 +71,11 @@ EV1 <- list(
     "23Q2_whitening",
     "23Q2_default_CvE_PCC_BaCoN_0.05_whitening_PCA",
     "bacon_matrix.rds"
-  ),
-  linreg_mlog10_pval = file.path(
-    linreg_filepath,
-    "23Q2_default_CvE_linreg_matrix_eff1_exp2.lineage.rds"
   )
+  # linreg_mlog10_pval = file.path(
+  #   linreg_filepath,
+  #   "23Q2_default_CvE_linreg_matrix_eff1_exp2.lineage.rds"
+  # )
 )
 
 EV1 <- cbind(
@@ -89,6 +89,11 @@ EV1 <- cbind(
   ) %>%
     setDT
 )
+
+linreg_scores <- targets::tar_read(linear_regression_dm23Q2_default_CvE)[[
+  "eff1_exp2.lineage"
+]]$scores
+EV1[, linreg_mlog10_pval := as.vector(linreg_scores[expression_genes, chronos_genes])]
 
 message("PCC...")
 EV1 <- EV1[order(PCC, decreasing = TRUE)]

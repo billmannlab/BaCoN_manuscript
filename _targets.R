@@ -12,20 +12,20 @@ depmap_filepath <- file.path("D:", "Promotion_databases", "depmap", "23Q2")
 list(
   tar_target(
     chronos_file,
-    file.path(depmap_filepath, paste0(.dm, "_CRISPRGeneEffect.csv")),
+    file.path(depmap_filepath, "23Q2_CRISPRGeneEffect.csv"),
     format = "file"
   ),
   tar_target(
     expression_file,
     file.path(
       depmap_filepath,
-      paste0(.dm, "_OmicsExpressionProteinCodingGenesTPMLogp1.csv")
+      "23Q2_OmicsExpressionProteinCodingGenesTPMLogp1.csv"
     ),
     format = "file"
   ),
   tar_target(
     model_file,
-    file.path(depmap_filepath, paste0(.dm, "_Model.csv")),
+    file.path(depmap_filepath, "23Q2_Model.csv"),
     format = "file"
   ),
   tar_target(covariates, import_depmap_covariates(model_file)),
@@ -38,6 +38,140 @@ list(
     import_depmap(expression_file)
   ),
   tar_target(
+    dynamic_range_combinations,
+    make_dynamic_gene_spaces(gene_expression_complete, chronos_complete)
+  ),
+  tar_target(
+    BaCoN_results_dm23Q2_dynamic_CvE,
+    map(seq_len(nrow(dynamic_range_combinations)), \(i) {
+      prediction <- dynamic_buffering_prediction(
+        gene_expression_complete,
+        chronos_complete,
+        dynamic_range_combinations$exp_genes[[i]],
+        dynamic_range_combinations$chr_genes[[i]],
+        covariates,
+        gene_database_ncbi_coding
+      )
+      methods <- list(
+        default = prediction,
+        ComBat_lineage = combat(prediction, method = "lineage"),
+        ComBat_chromosome = combat(
+          prediction,
+          method = "chromosome",
+          axis = "genes"
+        ),
+        ComBat_chromosome_arm = combat(
+          prediction,
+          method = "chromosome_arm",
+          axis = "genes"
+        )
+      )
+      if (dynamic_range_combinations$chr_th[[i]] != 1.5) {
+        methods$whitening_Cholesky <- whiten_input(
+          prediction,
+          method = "Cholesky"
+        )
+      }
+      methods |>
+        map(correlate) |>
+        map(BaCoN)
+    }) |>
+      setNames(dynamic_range_combinations$id)
+  ),
+  tar_target(
+    linear_regression_dm23Q2_complete_CvE_lineage,
+    linear_regression_matrices(
+      BufferingPrediction(
+        gene_expression_complete,
+        chronos_complete,
+        cell_line_metadata = covariates,
+        gene_metadata = gene_database_ncbi_coding,
+        match_fitness_genes = FALSE
+      ),
+      covariate = "lineage"
+    )
+  ),
+  tar_target(
+    linear_regression_dm23Q2_dynamic_CvE_lineage,
+    map(seq_len(nrow(dynamic_range_combinations)), \(i) {
+      map(linear_regression_dm23Q2_complete_CvE_lineage, \(matrix) {
+        matrix[
+          dynamic_range_combinations$exp_genes[[i]],
+          dynamic_range_combinations$chr_genes[[i]],
+          drop = FALSE
+        ]
+      })
+    }) |>
+      setNames(dynamic_range_combinations$id)
+  ),
+  tar_target(
+    evaluation_dm23Q2_dynamic_CvE,
+    map(BaCoN_results_dm23Q2_dynamic_CvE, \(methods) {
+      reference <- correlations(methods$default)
+      map(methods, \(object) evaluate_buffering_prediction(object, reference, pairs = 1500))
+    })
+  ),
+  tar_target(
+    cl_subsets_random,
+    random_cell_line_subsets(gene_expression_complete, chronos_complete)
+  ),
+  tar_target(
+    dm23Q2_random_CvE,
+    map(
+      cl_subsets_random,
+      \(cell_lines) {
+        subset_buffering_prediction(
+          gene_expression_complete,
+          chronos_complete,
+          cell_lines,
+          covariates,
+          gene_database_ncbi_coding
+        )
+      }
+    )
+  ),
+  tar_target(
+    linear_regression_dm23Q2_random_CvE_lineage,
+    map(dm23Q2_random_CvE, \(prediction) {
+      linear_regression_matrices(
+        prediction,
+        covariate = "lineage",
+        pairs = linear_regression_pair_mask(prediction)
+      )
+    })
+  ),
+  tar_target(
+    BaCoN_results_dm23Q2_random_CvE,
+    dm23Q2_random_CvE |>
+      map(\(prediction) {
+        list(
+          default = prediction,
+          whitening_Cholesky = whiten_input(prediction, method = "Cholesky"),
+          ComBat_lineage = combat(prediction, method = "lineage"),
+          ComBat_growthpattern = combat(prediction, method = "growthpattern"),
+          ComBat_chromosome = combat(
+            prediction,
+            method = "chromosome",
+            axis = "genes"
+          ),
+          ComBat_chromosome_arm = combat(
+            prediction,
+            method = "chromosome_arm",
+            axis = "genes"
+          )
+        ) |>
+          map(correlate) |>
+          map(BaCoN)
+      })
+  ),
+  tar_target(
+    evaluation_dm23Q2_random_CvE,
+    map(BaCoN_results_dm23Q2_random_CvE, \(methods) {
+      reference <- correlations(methods$default)
+      map(methods, \(object) evaluate_buffering_prediction(object, reference))
+    })
+  ),
+  tar_target(
     dm23Q2_default_CvE,
     BufferingPrediction(
       gene_expression_complete,
@@ -45,6 +179,18 @@ list(
       cell_line_metadata = covariates,
       gene_metadata = gene_database_ncbi_coding,
       expression_threshold = 1
+    )
+  ),
+  tar_target(
+    linear_regression_dm23Q2_default_CvE,
+    list(
+      eff1_exp2 = linear_regression_matrices(dm23Q2_default_CvE),
+      eff1_exp2.lineage = linear_regression_matrices(
+        dm23Q2_default_CvE, covariate = "lineage"
+      ),
+      eff1_exp2.growthpattern = linear_regression_matrices(
+        dm23Q2_default_CvE, covariate = "growthpattern"
+      )
     )
   ),
   tar_target(
@@ -83,10 +229,27 @@ list(
       map(BaCoN)
   ),
   tar_target(
+    evaluation_dm23Q2_default_CvE,
+    {
+      reference <- correlations(BaCoN_results_dm23Q2_default_CvE$default)
+      map(BaCoN_results_dm23Q2_default_CvE, \(object) {
+        evaluate_buffering_prediction(object, reference, pairs = 10000)
+      })
+    }
+  ),
+  tar_target(
     dm23Q2_default_CvE_SCC,
     dm23Q2_default_CvE |>
       correlate(method = "spearman") |>
       BaCoN()
+  ),
+  tar_target(
+    evaluation_dm23Q2_default_CvE_SCC,
+    evaluate_buffering_prediction(
+      dm23Q2_default_CvE_SCC,
+      correlations(BaCoN_results_dm23Q2_default_CvE$default),
+      pairs = 10000
+    )
   ),
   tar_target(
     dm23Q2_default_CvE_correction_factors,
@@ -108,5 +271,24 @@ list(
           cf = cf
         )
       })
+  ),
+  tar_target(
+    evaluation_dm23Q2_default_CvE_correction_factors,
+    {
+      reference <- correlations(BaCoN_results_dm23Q2_default_CvE$default)
+      map(dm23Q2_default_CvE_correction_factors, \(object) {
+        evaluate_buffering_prediction(object, reference)
+      })
+    }
+  ),
+  tar_target(
+    collected_evaluations_dm23Q2,
+    collect_target_evaluations(
+      evaluation_dm23Q2_default_CvE,
+      evaluation_dm23Q2_random_CvE,
+      evaluation_dm23Q2_dynamic_CvE,
+      evaluation_dm23Q2_default_CvE_SCC,
+      evaluation_dm23Q2_default_CvE_correction_factors
+    )
   )
 )

@@ -56,15 +56,25 @@ for (.dmv in dm_versions_to_include) {
     simplify = FALSE
   )
 
-  .ids <- gsub("_predictions.rds$", "", list.files(.fpaths$predictions))
+  .target_results <- if (.dmv == "23Q2") {
+    targets::tar_read(collected_evaluations_dm23Q2)
+  } else {
+    list(predictions = data.table(), matrix_stats = data.table())
+  }
+  .target_ids <- unique(.target_results$predictions$id)
+  .prediction_files <- list.files(.fpaths$predictions)
+  .prediction_files <- .prediction_files[
+    !gsub("_predictions.rds$", "", .prediction_files) %in% .target_ids
+  ]
+  .ids <- c(gsub("_predictions.rds$", "", .prediction_files), .target_ids)
   .info <- data.table(id = .ids)
 
   .checks <- data.table(
     id = .ids,
-    predictions = str_c(.ids, "_predictions.rds") %in%
-      list.files(.fpaths$predictions),
-    matrix_stats = str_c(.ids, "_matrix_stats.rds") %in%
-      list.files(.fpaths$matrix_stats)
+    predictions = .ids %in% .target_ids | str_c(.ids, "_predictions.rds") %in%
+      .prediction_files,
+    matrix_stats = .ids %in% .target_results$matrix_stats$id |
+      str_c(.ids, "_matrix_stats.rds") %in% list.files(.fpaths$matrix_stats)
   )
 
   if (!.checks[, all(predictions & matrix_stats)]) {
@@ -125,7 +135,11 @@ for (.dmv in dm_versions_to_include) {
 
   #.x$all_files <- lapply(.fpaths, list.files, full.names = TRUE)
 
-  .z_score_info <- list.files(.fpaths$matrix_stats) %>%
+  .stats_files <- list.files(.fpaths$matrix_stats)
+  .stats_files <- .stats_files[
+    !gsub("_matrix_stats.rds$", "", .stats_files) %in% .target_ids
+  ]
+  .z_score_info <- .stats_files %>%
     lapply(\(.) {
       data.table(data.frame(
         id = gsub("_matrix_stats.rds$", "", .),
@@ -133,8 +147,9 @@ for (.dmv in dm_versions_to_include) {
       ))
     }) %>%
     Reduce(bind_rows, .)
+  .z_score_info <- rbindlist(list(.z_score_info, .target_results$matrix_stats), fill = TRUE)
 
-  .all_preds <- list.files(.fpaths$predictions) %>%
+  .all_preds <- .prediction_files %>%
     grep("dynamic", ., value = TRUE, invert = TRUE) %>%
     lapply(\(.) {
       x <- readRDS(file.path(.fpaths$predictions, .))
@@ -148,6 +163,10 @@ for (.dmv in dm_versions_to_include) {
       add_prediction_metadata(x)
     }) %>%
     Reduce(bind_rows, .)
+  .all_preds <- rbindlist(list(
+    .all_preds,
+    add_prediction_metadata(.target_results$predictions)
+  ), fill = TRUE)
 
   .everything <- .all_preds %>%
     merge(.info, by = "id", all.x = TRUE, sort = FALSE) %>%
