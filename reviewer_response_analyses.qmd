@@ -1,0 +1,1158 @@
+---
+title: "Reviewer response analyses"
+format: html
+editor: source
+---
+
+# Import datasets
+
+## DepMap expression and fitness
+
+```{r}
+library(data.table)
+library(purrr)
+library(CRISPRBaCoN)
+library(BaconData)
+
+dm23Q2_default_CvE <- targets::tar_read(dm23Q2_default_CvE)
+gene_expression_complete <- targets::tar_read(gene_expression_complete)
+chronos_complete <- targets::tar_read(chronos_complete)
+covariates <- targets::tar_read(covariates)
+
+chronos_uncorrected_complete_24Q2 <- BaconData::import_depmap(
+  file.path(
+    "D:", "Promotion_databases", "depmap", "24Q2",
+    "24Q2_CRISPRGeneEffectUncorrected.csv"
+  ),
+  impute = TRUE
+)
+```
+
+## Methylation
+
+```{r}
+.d <- fread(file.path(
+  "D:", "Promotion_databases", "depmap", "CCLE_RRBS_TSS_1kb_20180614.txt"
+))
+.d <- melt(
+  .d,
+  measure.vars = names(.d)[8:850],
+  variable.name = "cell_line",
+  value.name = "methylation",
+  variable.factor = FALSE
+)
+.d <- .d[
+  cell_line %in% covariates[, unique(ccle_code)] &
+    gene %in% colnames(gene_expression_complete)
+]
+.d[, cell_line := covariates[cell_line, on = "ccle_code", get("cell_line")]]
+.d <- .d[, .(methylation = mean(methylation, na.rm = TRUE)),
+  by = .(cell_line, chr, gene)
+][order(cell_line, gene)]
+
+.cl_oi <- .d[, unique(cell_line)]
+.goi <- .d[, unique(gene)]
+methylation_complete <- array(NA, c(length(.cl_oi), length(.goi)), list(.cl_oi, .goi))
+for (cl in .cl_oi) {
+  methylation_complete[cl, ] <- .d[cell_line == cl][
+    .goi, on = "gene", get("methylation")
+  ]
+}
+```
+
+## Copy number
+
+```{r}
+copy_numbers_complete <- BaconData::import_depmap(
+  file.path(
+    "D:", "Promotion_databases", "depmap", "23Q2",
+    "23Q2_OmicsCNGene.csv"
+  )
+)
+copy_numbers <- copy_numbers_complete[, colSums(is.na(copy_numbers_complete)) == 0]
+expression_genes_with_cnv <- intersect(
+  colnames(expression_matrix(dm23Q2_default_CvE)),
+  colnames(copy_numbers)
+)
+copy_numbers <- copy_numbers_complete[, expression_genes_with_cnv]
+```
+
+## Mutation status
+
+```{r}
+.dm <- "23Q2"
+.depmap_path <- file.path("D:", "Promotion_databases", "depmap", .dm)
+
+if (.dm == "23Q2") {
+  x <- fread(file.path(.depmap_path, paste0(.dm, "_OmicsSomaticMutations.csv")))
+  loss_mutation_types <- toupper(c(
+    "frame_shift_del", "frame_shift_ins", "intron", "missense", "nonsense",
+    "nonstop", "start_codon_ins"
+  ))
+  x <- x[
+    VariantInfo %in% loss_mutation_types,
+    .(ModelID, HugoSymbol, VariantInfo, LikelyLoF)
+  ]
+  .cl_oi <- x[, unique(ModelID)]
+  .goi <- x[, unique(HugoSymbol)]
+  loss_status_complete <- array(0, c(length(.cl_oi), length(.goi)), list(.cl_oi, .goi))
+  for (cl in .cl_oi) {
+    loss_status_complete[cl, x[ModelID == cl, get("HugoSymbol")]] <- 1
+  }
+}
+
+if (.dm == "24Q2") {
+  loss_status_complete <- BaconData::import_depmap(
+    file.path(.depmap_path, paste0(.dm, "_OmicsSomaticMutationsMatrixDamaging.csv"))
+  )
+}
+```
+
+## Demeter RNAi fitness scores
+
+```{r}
+demeter_complete <- BaconData::import_depmap(
+  file.path(
+    "D:", "Promotion_databases", "CCLE_DEMETER2_v6",
+    "D2_Achilles_gene_dep_scores.csv"
+  )
+)
+rownames(demeter_complete) <- stringr::str_split_i(
+  rownames(demeter_complete), " \\(", 1
+)
+demeter_complete <- demeter_complete[,
+  colnames(demeter_complete) %in% covariates[, ccle_code]
+]
+colnames(demeter_complete) <- covariates[
+  colnames(demeter_complete), on = "ccle_code", get("cell_line")
+]
+demeter_complete <- t(demeter_complete)
+demeter <- demeter_complete[,
+  colnames(demeter_complete) %in% colnames(gene_expression_complete)
+]
+```
+
+## Protein expression
+
+```{r}
+.protein_path <- file.path("D:", "Promotion_databases", "gygi_protein_expression")
+.d <- fread(file.path(.protein_path, "protein_quant_current_normalized.csv.gz"))
+setnames(
+  .d,
+  c("Protein_Id", "Gene_Symbol", "Description", "Group_ID", "Uniprot", "Uniprot_Acc"),
+  c("protein_id", "gene_symbol", "description", "group_id", "uniprot", "uniprot_acc")
+)
+.cl_oi <- names(.d)[49:426]
+.d <- .d[gene_symbol != "", .SD, .SDcols = c("protein_id", "gene_symbol", .cl_oi)]
+.d <- .d[, lapply(.SD, mean, na.rm = TRUE), .SDcols = .cl_oi, by = .(gene_symbol)]
+genes_oi <- .d[, gene_symbol]
+.d <- .d[genes_oi, on = "gene_symbol"]
+gygi_pe <- array(NA, c(length(.cl_oi), length(genes_oi)), list(.cl_oi, genes_oi))
+for (.cl in .cl_oi) {
+  gygi_pe[.cl, genes_oi] <- .d[, get(.cl)]
+}
+gygi_pe <- gygi_pe[, colSums(!is.na(gygi_pe)) > 200]
+rownames(gygi_pe) <- stringr::str_split_i(rownames(gygi_pe), "_TenPx", 1)
+
+gygi_to_dm <- as.data.table(readxl::read_xlsx(
+  file.path(.protein_path, "Table_S1_Sample_information.xlsx"), sheet = 2
+))
+setnames(gygi_to_dm, make.names(names(gygi_to_dm)))
+gygi_to_dm[Cell.Line == "CNI-H1568", Cell.Line := "NCI-H1568"]
+gygi_to_dm <- unique(gygi_to_dm[, .(ccle_code = CCLE.Code)])
+gygi_to_dm <- merge(gygi_to_dm, covariates, by = "ccle_code")
+rownames(gygi_pe) <- gygi_to_dm[
+  rownames(gygi_pe), on = "ccle_code", get("cell_line")
+]
+```
+
+## RNA-inclusive expression
+
+```{r}
+.depmap_24Q2_path <- file.path("D:", "Promotion_databases", "depmap", "24Q2")
+ge_with_RNAs_complete <- BaconData::import_depmap(
+  file.path(.depmap_24Q2_path, "24Q2_OmicsExpressionAllGenesTPMLogp1Profile.csv"),
+  retain_unsuffixed = TRUE
+)
+omics_profiles <- fread(file.path(.depmap_24Q2_path, "24Q2_OmicsProfiles.csv"))
+rownames(ge_with_RNAs_complete) <- omics_profiles[
+  rownames(ge_with_RNAs_complete), on = "ProfileID", get("ModelID")
+]
+gene_database_with_ncRNA <- copy(BaconData::gene_database_ncbi_rna)[
+  symbol %in% colnames(ge_with_RNAs_complete)
+]
+```
+
+# Compute results
+
+## Uncorrected Chronos scores
+
+```{r}
+.default_expression <- expression_matrix(dm23Q2_default_CvE)
+.default_fitness <- fitness(dm23Q2_default_CvE)
+chronos_uncorrected <- chronos_uncorrected_complete_24Q2[
+  rownames(.default_expression), colnames(.default_fitness), drop = FALSE
+]
+uncorrected_prediction <- BufferingPrediction(
+  .default_expression,
+  chronos_uncorrected,
+  cell_line_metadata = covariates,
+  gene_metadata = BaconData::gene_database_ncbi_coding
+)
+uncorrected_default <- uncorrected_prediction |>
+  correlate() |>
+  BaCoN()
+```
+
+```{r}
+uncorrected_whitening <- c("PCA", "Cholesky") |>
+  setNames(c("PCA", "Cholesky")) |>
+  map(\(method) {
+    uncorrected_prediction |>
+      whiten_input(method = method) |>
+      correlate() |>
+      BaCoN()
+  })
+```
+
+```{r}
+uncorrected_combat <- c("lineage", "growthpattern", "chromosome", "chromosome_arm") |>
+  setNames(c("lineage", "growthpattern", "chromosome", "chromosome_arm")) |>
+  map(\(method) {
+    uncorrected_prediction |>
+      combat(
+        method = method,
+        axis = if (method %in% c("chromosome", "chromosome_arm")) "genes" else "cell_lines"
+      ) |>
+      correlate() |>
+      BaCoN()
+  })
+```
+
+## Other data types
+
+```{r}
+chronos_methylation <- BufferingPrediction(
+  methylation_complete,
+  .default_fitness,
+  cell_line_metadata = covariates,
+  gene_metadata = BaconData::gene_database_ncbi_coding,
+  match_fitness_genes = FALSE
+) |>
+  correlate() |>
+  BaCoN()
+```
+
+```{r}
+demeter_protein <- BufferingPrediction(
+  gygi_pe,
+  demeter,
+  cell_line_metadata = covariates,
+  gene_metadata = BaconData::gene_database_ncbi_coding,
+  match_fitness_genes = FALSE
+) |>
+  correlate() |>
+  BaCoN()
+```
+
+```{r}
+demeter_expression <- BufferingPrediction(
+  .default_expression,
+  demeter,
+  cell_line_metadata = covariates,
+  gene_metadata = BaconData::gene_database_ncbi_coding,
+  match_fitness_genes = FALSE
+) |>
+  correlate() |>
+  BaCoN()
+```
+
+```{r}
+chronos_protein <- BufferingPrediction(
+  gygi_pe,
+  chronos_complete,
+  cell_line_metadata = covariates,
+  gene_metadata = BaconData::gene_database_ncbi_coding,
+  match_fitness_genes = FALSE
+) |>
+  correlate() |>
+  BaCoN()
+```
+
+```{r}
+chronos_copy_number <- BufferingPrediction(
+  copy_numbers_complete,
+  chronos_complete,
+  cell_line_metadata = covariates,
+  gene_metadata = BaconData::gene_database_ncbi_coding,
+  match_fitness_genes = FALSE
+) |>
+  correlate() |>
+  BaCoN()
+```
+
+## RNA-inclusive gene space
+
+```{r}
+.exp_th <- 1
+goi <- list(
+  protein_coding = gene_database_with_ncRNA[class == "protein_coding", symbol],
+  ncRNAs = gene_database_with_ncRNA[class %in% c("lncRNA", "miRNA", "snRNA", "ncRNA"), symbol]
+)
+goi$protein_coding_expressed <- intersect(
+  names(which(colMeans(ge_with_RNAs_complete) >= 2)),
+  goi$protein_coding
+)
+goi$ncRNAs_expressed <- intersect(
+  names(which(colSums(ge_with_RNAs_complete > .exp_th) >= 100)),
+  goi$ncRNAs
+)
+goi$all <- c(goi$protein_coding_expressed, goi$ncRNAs_expressed)
+goi$chronos <- intersect(goi$all, colnames(chronos_complete))
+```
+
+## Legacy ncRNA metadata and gene space
+
+```{r}
+exp_gene_info_all <- copy(gene_database_with_ncRNA[, .(
+  expression_gene = symbol, expression_class = class, exp_chr = chromosome,
+  exp_pos = position, exp_start = start, exp_end = end, exp_chr_arm = chromosome_arm
+)])
+eff_gene_info_all <- copy(gene_database_with_ncRNA[, .(
+  effect_gene = symbol, effect_class = class, eff_chr = chromosome,
+  eff_pos = position, eff_start = start, eff_end = end, eff_chr_arm = chromosome_arm
+)])
+expression_genes_with_ncRNA <- Reduce(c, goi[c("protein_coding_expressed", "ncRNAs_expressed")])
+expression_ncRNAs <- goi$ncRNAs_expressed
+ge_with_RNAs <- ge_with_RNAs_complete[, expression_genes_with_ncRNA]
+.cl_intersect <- intersect(rownames(ge_with_RNAs_complete), rownames(chronos_complete))
+ge_with_RNAs <- ge_with_RNAs[.cl_intersect, ]
+```
+
+## Important gene pairs with ncRNAs
+
+```{r}
+.fpath <- file.path(cache_filepath, str_c(.dm, "_important_gene_pairs_with_ncRNAs"))
+dir.create(.fpath, FALSE, TRUE)
+important_pairs_default_with_ncRNA <- list()
+all_default_genes_with_ncRNA <- union(expression_genes_with_ncRNA, chronos_genes)
+armwise_gene_combinations_with_ncRNA <- list()
+
+message("Same arm...")
+armwise_gene_combinations_with_ncRNA$same_arm_default <- rbindlist(
+  sapply(chromosome_arms, \(.arm) {
+    .gdb <- gene_database_with_ncRNA[chromosome_arm == .arm]
+    .all_genes <- gene_database_with_ncRNA[chromosome_arm == .arm,
+      intersect(symbol, all_default_genes_with_ncRNA)]
+    .all_combinations <- data.table(arm = .arm,
+      expand.grid(gene1 = .all_genes, gene2 = .all_genes, stringsAsFactors = FALSE))
+    .all_combinations <- .all_combinations %>%
+      merge(.gdb[, .(gene1 = symbol, pos1 = position)], by = "gene1", all.x = TRUE) %>%
+      merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = TRUE)
+    .all_combinations[, `:=`(distance = abs(pos1 - pos2),
+      sorted_pair = sort_gene_pairs(gene1, gene2))]
+    .all_combinations <- distinct(
+      .all_combinations[gene1 != gene2, .(sorted_pair, arm, distance)])
+    .all_combinations
+  }, simplify = FALSE))
+
+proximity_threshold <- 1e7
+important_pairs_default_with_ncRNA$proximity <- armwise_gene_combinations_with_ncRNA$same_arm_default[
+  distance <= proximity_threshold, get("sorted_pair")]
+
+message("Same chromosome...")
+important_pairs_default_with_ncRNA$same_chromosome <- sapply(chromosomes[1:24], \(.chr) {
+  .gdb <- gene_database_with_ncRNA[chromosome == .chr]
+  .all_genes <- gene_database_with_ncRNA[chromosome == .chr, intersect(symbol, all_default_genes_with_ncRNA)]
+  .all_combinations <- data.table(chromosome = .chr,
+    expand.grid(gene1 = .all_genes, gene2 = .all_genes, stringsAsFactors = FALSE))
+  .all_combinations <- .all_combinations[gene1 != gene2] %>%
+    merge(.gdb[, .(gene1 = symbol, pos1 = position)], by = "gene1", all.x = TRUE) %>%
+    merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = TRUE)
+  .all_combinations[, sorted_pair := sort_gene_pairs(gene1, gene2)]
+  .all_combinations[, get("sorted_pair")]
+}, simplify = FALSE) %>% Reduce(c, .) %>% unique()
+
+message("Different arm...")
+important_pairs_default_with_ncRNA$different_arm <- sapply(chromosomes, \(.chr) {
+  .arm1 <- str_c("chr", .chr, "p")
+  .arm2 <- str_c("chr", .chr, "q")
+  .gdb <- gene_database_with_ncRNA[chromosome_arm == .arm1]
+  .all_genes1 <- gene_database_with_ncRNA[chromosome_arm == .arm1, intersect(symbol, all_default_genes_with_ncRNA)]
+  .all_genes2 <- gene_database_with_ncRNA[chromosome_arm == .arm2, intersect(symbol, all_default_genes_with_ncRNA)]
+  .all_combinations1 <- data.table(same_arm = FALSE, arm = .arm1,
+    expand.grid(gene1 = .all_genes1, gene2 = .all_genes2, stringsAsFactors = FALSE))
+  .arm1 <- str_c("chr", .chr, "q")
+  .arm2 <- str_c("chr", .chr, "p")
+  .gdb <- gene_database_with_ncRNA[chromosome_arm == .arm1]
+  .all_genes1 <- gene_database_with_ncRNA[chromosome_arm == .arm1, intersect(symbol, all_default_genes_with_ncRNA)]
+  .all_genes2 <- gene_database_with_ncRNA[chromosome_arm == .arm2, intersect(symbol, all_default_genes_with_ncRNA)]
+  .all_combinations2 <- data.table(same_arm = FALSE, arm = .arm1,
+    expand.grid(gene1 = .all_genes1, gene2 = .all_genes2, stringsAsFactors = FALSE))
+  .all_combinations <- rbindlist(list(.all_combinations1, .all_combinations2))
+  .all_combinations <- .all_combinations[gene1 != gene2] %>%
+    merge(.gdb[, .(gene1 = symbol, pos1 = position)], by = "gene1", all.x = TRUE) %>%
+    merge(.gdb[, .(gene2 = symbol, pos2 = position)], by = "gene2", all.x = TRUE)
+  .all_combinations[, sorted_pair := sort_gene_pairs(gene1, gene2)]
+  .all_combinations[, get("sorted_pair")]
+}, simplify = FALSE) %>% Reduce(c, .) %>% unique()
+
+if (TRUE) {
+  message("Different chromosomes...")
+  important_pairs_default_with_ncRNA$different_chromosome <- sapply(seq_along(1:23), \(.i) {
+    .chr <- chromosomes[.i]
+    message(str_c("Chromosome ", .chr, "..."))
+    .all_other_chromosomes <- chromosomes[(.i + 1):24]
+    .all_genes <- gene_database_with_ncRNA[chromosome == .chr, intersect(symbol, all_default_genes_with_ncRNA)]
+    .all_on_other_chomosomes <- gene_database_with_ncRNA[
+      chromosome %in% .all_other_chromosomes, intersect(symbol, all_default_genes_with_ncRNA)]
+    .all_combinations <- data.table(same_arm = FALSE, chr = str_c("chr", .chr),
+      expand.grid(gene1 = .all_genes, gene2 = .all_on_other_chomosomes, stringsAsFactors = FALSE))
+    .all_combinations <- rbindlist(list(.all_combinations, .all_combinations))
+    .all_combinations <- .all_combinations[gene1 != gene2]
+    .all_combinations[, sorted_pair := sort_gene_pairs(gene1, gene2)]
+    .all_combinations[, get("sorted_pair")]
+  }, simplify = FALSE) %>% Reduce(c, .) %>% unique()
+}
+```
+
+```{r}
+rna_prediction <- BufferingPrediction(
+  ge_with_RNAs_complete[, goi$all, drop = FALSE],
+  chronos_complete[, goi$chronos, drop = FALSE],
+  cell_line_metadata = covariates,
+  gene_metadata = gene_database_with_ncRNA,
+  match_fitness_genes = FALSE
+)
+rna_default <- rna_prediction |>
+  correlate() |>
+  BaCoN()
+```
+
+```{r}
+rna_cholesky <- rna_prediction |>
+  whiten_input(method = "Cholesky") |>
+  correlate() |>
+  BaCoN()
+```
+
+```{r}
+source("R_targets/tar_functions.R")
+rna_evaluations <- list(
+  default = evaluate_buffering_prediction(rna_default),
+  Cholesky = evaluate_buffering_prediction(
+    rna_cholesky, reference = correlations(rna_default)
+  )
+)
+```
+
+## RNA-inclusive prediction data for plots
+
+```{r}
+rna_gene_info <- gene_database_with_ncRNA[, .(
+  gene = symbol, class, chr = chromosome, pos = position, chr_arm = chromosome_arm
+)]
+rna_plot_predictions <- imap(rna_evaluations, \(evaluation, method) {
+  predictions <- copy(evaluation$BaCoN$predictions)
+  predictions[, method := ..method]
+  predictions <- merge(
+    predictions, rna_gene_info,
+    by.x = "expression_gene", by.y = "gene", all.x = TRUE, sort = FALSE
+  )
+  setnames(predictions, c("class", "chr", "pos", "chr_arm"),
+    c("expression_class", "exp_chr", "exp_pos", "exp_chr_arm"))
+  predictions <- merge(
+    predictions, rna_gene_info,
+    by.x = "effect_gene", by.y = "gene", all.x = TRUE, sort = FALSE
+  )
+  setnames(predictions, c("class", "chr", "pos", "chr_arm"),
+    c("effect_class", "eff_chr", "eff_pos", "eff_chr_arm"))
+  predictions[, distance := fifelse(exp_chr_arm == eff_chr_arm, abs(exp_pos - eff_pos), NA_real_)]
+  predictions[, proximity := exp_chr_arm == eff_chr_arm & distance <= 1e7]
+  predictions[expression_class == "lncRNA" & exp_chr %in% c(1:22, "X", "Y", "MT") &
+    eff_chr %in% c(1:22, "X", "Y", "MT")]
+})
+```
+
+## Legacy ncRNA plot preparation
+
+```{r}
+.d <- list(
+  hq_predictions = results$hq_predictions_23Q2_fdr_0.5,
+  ncRNAs = prepare_predictions_for_plotting(
+    results$IDs_24Q2$ncRNAs,
+    results$all_predictions_24Q2,
+    5000,
+    "predictions",
+    include_FDR = FALSE
+  )$predictions
+)
+
+.d$ncRNAs <- .d$ncRNAs[score >= .d$hq_predictions[, tail(score, 1)]]
+
+.d$ncRNAs <- .d$ncRNAs[,
+  .SD,
+  .SDcols = setdiff(
+    names(.d$ncRNAs),
+    c(
+      "exp_chr", "exp_pos", "exp_chr_arm", "eff_chr", "eff_pos", "eff_chr_arm",
+      "distance", "proximity", "proximity_class"
+    )
+  )
+] %>%
+  merge(exp_gene_info_all, by = "expression_gene", all.x = TRUE, sort = FALSE) %>%
+  merge(eff_gene_info_all, by = "effect_gene", all.x = TRUE, sort = FALSE)
+
+.d$ncRNAs[exp_chr_arm == eff_chr_arm, distance := abs(exp_pos - eff_pos)]
+.d$ncRNAs[, `:=`(
+  proximity = exp_chr_arm == eff_chr_arm & distance <= proximity_threshold
+)]
+
+.d$ncRNAs <- .d$ncRNAs[
+  expression_class == "lncRNA" &
+    exp_chr %in% chromosomes &
+    eff_chr %in% chromosomes
+]
+
+saveRDS(
+  .d$ncRNAs,
+  file.path(cache, "23Q2_data_export", str_c(.d$ncRNAs[, .N], "_lncRNAs.rds"))
+)
+```
+
+## ncRNA chromosome distribution
+
+```{r}
+.d$chrom_dist <- bind_rows(
+  .d$ncRNAs[,
+    .(facet = "buffering ncRNAs", n_pairs = .N),
+    by = .(chr = exp_chr)
+  ],
+  .d$ncRNAs[, .(facet = "buffered genes", n_pairs = .N), by = .(chr = eff_chr)]
+)
+
+.d$chrom_dist[!is.na(chr)] %>%
+  ggplot(aes(factor(chr, levels = c(1:22, "X", "Y")), n_pairs)) +
+  geom_col(aes(fill = facet), position = position_dodge2(preserve = "single")) +
+  scale_fill_manual(
+    values = c("buffered genes" = "#782E93", "buffering ncRNAs" = "#16A567")
+  ) +
+  labs(x = "chromosome", y = "# pairs") +
+  theme(legend.position = c(0.25, 0.75), legend.title = element_blank())
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_ncRNAs"),
+  "ncRNA_chromosomal_distribution",
+  5,
+  3
+)
+```
+
+## ncRNA synteny
+
+```{r}
+.d$ncRNAs[
+  !is.na(eff_chr) & !is.na(exp_chr),
+  .N,
+  by = .(
+    type = fcase(
+      exp_chr == eff_chr , "Syntenic"     ,
+      exp_chr != eff_chr , "Non-syntenic"
+    )
+  )
+] %>%
+  ggplot(aes(N, type)) +
+  geom_col(aes(fill = type)) +
+  geom_text(aes(x = N + 5, label = N)) +
+  scale_fill_manual(
+    values = c(
+      "Syntenic" = "#4575B4",
+      "Non-syntenic" = "#ABD9E9"
+    )
+  ) +
+  guides(fill = guide_legend(ncol = 1)) +
+  theme(
+    legend.position = "none",
+    legend.title = element_blank(),
+    axis.title.y = element_blank()
+  ) +
+  labs(x = "# gene pairs")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_ncRNAs"),
+  "ncRNA_circos_bars",
+  4,
+  2
+)
+```
+
+## ncRNA Circos plot
+
+```{r}
+pdf(
+  file.path(
+    fig_directory,
+    "reviewer_response_ncRNAs",
+    "ncRNA_circos_plots.pdf"
+  ),
+  width = 3.5,
+  height = 3.5
+)
+
+draw_circos_plot(
+  prepare_circos_data_from_predictions(
+    .d$ncRNAs[!is.na(eff_chr) & !is.na(exp_chr)]
+  ),
+  .d$ncRNAs[
+    !is.na(eff_chr) & !is.na(exp_chr),
+    .(
+      lwd = 0.75,
+      color = fcase(
+        eff_chr == exp_chr , "#4575B4" ,
+        eff_chr != exp_chr , "#ABD9E9"
+      )
+    )
+  ],
+  add_labels = FALSE
+)
+
+dev.off()
+```
+
+## Other data type panel preparation
+
+```{r}
+.top <- 1000
+.pheight <- 6
+
+fig_data <- prepare_predictions_for_plotting(
+  results$IDs_24Q2$other_datatypes,
+  results$all_predictions_24Q2,
+  .top,
+  list("predictions", "coexpression", "stats")
+)
+
+fig_data$paralogs <- fig_data$stats %>%
+  melt.data.table(
+    measure.vars = str_c("n_", names(paralog_set_titles)),
+    variable.name = "paralog_set",
+    value.name = "n_paralogs",
+    variable.factor = FALSE,
+    value.factor = FALSE
+  )
+
+fig_data$paralogs[,
+  paralog_set := paralog_set_titles[gsub("n_", "", get("paralog_set"))]
+]
+
+for (.n in names(paralog_set_titles)) {
+  fig_data$paralogs[
+    paralog_set == paralog_set_titles[[.n]],
+    paralog_fc := n_paralogs /
+      (gene_pair_set_stats[
+        gene_space == "default" & gene_pair_set == .n,
+        density * .top
+      ])
+  ]
+}
+
+fillscale <- scale_fill_manual(values = c("TRUE" = "navy", "FALSE" = "#434343"))
+
+shared_elements <- list(
+  theme(
+    legend.position = "bottom",
+    legend.title = element_blank(),
+    strip.background = element_blank(),
+    strip.placement = "outside",
+    strip.text = element_text(size = 10, angle = 90, hjust = 0)
+  )
+)
+```
+
+## Other data type paralog panels
+
+```{r}
+pdf(
+  file.path(
+    fig_directory,
+    "figure_3",
+    str_c("all_paralog_sets_top_", .top, ".pdf")
+  ),
+  9,
+  .pheight
+)
+
+fig_data$paralogs %>%
+  ggplot(aes(n_paralogs, name)) +
+  geom_col(aes(fill = grepl("BaCoN", name))) +
+  geom_vline(
+    aes(xintercept = n_paralogs),
+    fig_data$paralogs[name == "PCC + BaCoN"],
+    color = "darkgrey",
+    linetype = "dotted"
+  ) +
+  shared_elements +
+  fillscale +
+  labs(
+    x = "# paralog pairs among top100 buffering predictions",
+    y = "A priori correction + PCC"
+  ) +
+  facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_datatypes"),
+  str_c("all_paralog_sets_paralog_hits_top_", .top),
+  9,
+  .pheight
+)
+
+fig_data$paralogs %>%
+  ggplot(aes(paralog_fc / 1000, name)) +
+  geom_col(aes(fill = grepl("BaCoN", name))) +
+  geom_vline(
+    aes(xintercept = paralog_fc / 1000),
+    fig_data$paralogs[name == "PCC + BaCoN"],
+    color = "darkgrey",
+    linetype = "dotted"
+  ) +
+  shared_elements +
+  fillscale +
+  scale_x_continuous(
+    position = "top",
+    #labels = \(x) format(x, scientific = TRUE)#scales::comma
+  ) +
+  labs(x = "Enrichment [foldchange x1000]", y = "A priori correction + PCC") +
+  facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_datatypes"),
+  str_c("all_paralog_sets_paralog_fc_top_", .top),
+  9,
+  .pheight
+)
+
+dev.off()
+```
+
+## Other data type prediction statistics
+
+```{r}
+fig_data$stats[, .(
+  name,
+  div_ind_0.5 = as.numeric(div_ind_0.5),
+  n_neighbors = as.numeric(n_neighbors),
+  n_self_addiction = as.numeric(n_self_addiction)
+)] %>%
+  melt.data.table(
+    measure.vars = c("div_ind_0.5", "n_neighbors", "n_self_addiction")
+  ) %>%
+  ggplot(aes(value, name)) +
+  geom_col(aes(fill = grepl("BaCoN", name))) +
+  #shared_elements +
+  fillscale +
+  #labs() +
+  facet_grid(
+    . ~ fcase(
+      variable == "div_ind_0.5"      , "Div. index [...]"  ,
+      variable == "n_neighbors"      , "# Neighbors"       ,
+      variable == "n_self_addiction" , "# Self-addictions"
+    ),
+    scales = "free_x",
+    switch = "x"
+  ) +
+  theme(
+    legend.position = "none",
+    axis.title = element_blank(),
+    strip.background = element_blank(),
+    strip.text = element_text(angle = 0, hjust = 0.5)
+  )
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_datatypes"),
+  str_c("div_ind_neighbors_selfs_top_", .top),
+  5,
+  4
+)
+```
+
+## Other data type coexpression
+
+```{r}
+fig_data$coexpression %>%
+  ggplot(aes(coex, fill = grepl("BaCoN", name))) +
+  geom_histogram(bins = 80) +
+  fillscale +
+  geom_vline(xintercept = 0) +
+  facet_grid(fct_rev(name) ~ ., scales = "free_y") +
+  scale_x_continuous(limits = c(-1, 1)) +
+  labs(x = "Co-Expression") +
+  coex_hist_theme()
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_datatypes"),
+  str_c("coex_histogram_top_", .top),
+  3,
+  .pheight
+)
+```
+
+## Other data type z-scores
+
+```{r}
+fig_data$z_scores <- fig_data$stats %>%
+  melt.data.table(
+    measure.vars = grep("z_sc", names(fig_data$stats), value = TRUE),
+    variable.name = "z_score_bin"
+  )
+
+fig_data$z_scores[,
+  z_score_bin := factor(
+    z_score_bin,
+    levels = rev(c("z_sc_l0", "z_sc_0_1", "z_sc_1_2", "z_sc_2_3", "z_sc_gr3")),
+    labels = rev(c("< 0", "0-1", "1-2", "2-3", "> 3"))
+  )
+]
+
+fig_data$z_scores %>%
+  ggplot(aes(value, name, fill = z_score_bin)) +
+  geom_col() +
+  scale_fill_manual(values = z_score_colors) +
+  labs(x = str_c("% of top", .top, " predictions"), fill = "PCC z-score") +
+  guides(fill = guide_legend(ncol = 1)) +
+  theme(
+    axis.text.y = element_blank(),
+    axis.title.y = element_blank(),
+    axis.ticks.y = element_blank(),
+    legend.position = "top",
+    legend.direction = "vertical",
+    legend.key.size = unit(5, "mm")
+  )
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_datatypes"),
+  str_c("z_scores_top_", .top),
+  2,
+  .pheight
+)
+```
+
+## Correction factor panel preparation
+
+```{r}
+.top <- 1000
+.pheight <- 6
+
+.d <- prepare_predictions_for_plotting(
+  results$IDs_23Q2$other_correction_factors,
+  results$all_predictions_23Q2,
+  .top,
+  list("predictions", "coexpression", "stats")
+)
+
+.d$paralogs <- .d$stats %>%
+  melt.data.table(
+    measure.vars = str_c("n_", names(paralog_set_titles)),
+    variable.name = "paralog_set",
+    value.name = "n_paralogs",
+    variable.factor = FALSE,
+    value.factor = FALSE
+  )
+
+.d$paralogs[,
+  paralog_set := paralog_set_titles[gsub("n_", "", get("paralog_set"))]
+]
+
+for (.n in names(paralog_set_titles)) {
+  .d$paralogs[
+    paralog_set == paralog_set_titles[[.n]],
+    paralog_fc := n_paralogs /
+      (gene_pair_set_stats[
+        gene_space == "default" & gene_pair_set == .n,
+        density * .top
+      ])
+  ]
+}
+
+fillscale <- scale_fill_manual(values = c("TRUE" = "navy", "FALSE" = "#434343"))
+
+shared_elements <- list(
+  theme(
+    legend.position = "bottom",
+    legend.title = element_blank(),
+    strip.background = element_blank(),
+    strip.placement = "outside",
+    strip.text = element_text(size = 10, angle = 90, hjust = 0)
+  )
+)
+```
+
+## Correction factor paralog counts
+
+```{r}
+.d$paralogs %>%
+  ggplot(aes(n_paralogs, name)) +
+  geom_col(
+    #aes(fill = grepl("BaCoN", name))
+  ) +
+  geom_vline(
+    aes(xintercept = n_paralogs),
+    .d$paralogs[name == "PCC + BaCoN"],
+    color = "darkgrey",
+    linetype = "dotted"
+  ) +
+  shared_elements +
+  fillscale +
+  labs(
+    x = str_c("# paralog pairs among top", .top, " buffering predictions"),
+    y = "A priori correction + PCC"
+  ) +
+  facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("paralogs_top_", .top),
+  9,
+  .pheight
+)
+```
+
+## Correction factor additional panels
+
+```{r}
+.d$paralogs %>%
+  ggplot(aes(paralog_fc / 1000, name)) +
+  geom_col(
+    #aes(fill = grepl("BaCoN", name))
+  ) +
+  geom_vline(
+    aes(xintercept = paralog_fc / 1000),
+    .d$paralogs[name == "PCC + BaCoN"],
+    color = "darkgrey",
+    linetype = "dotted"
+  ) +
+  shared_elements +
+  fillscale +
+  scale_x_continuous(position = "top") +
+  labs(x = "Enrichment [foldchange x1000]", y = "A priori correction + PCC") +
+  facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("paralog_fc_top_", .top),
+  9,
+  .pheight
+)
+
+.d$stats[, .(
+  name,
+  div_ind_0.5 = as.numeric(div_ind_0.5),
+  n_neighbors = as.numeric(n_neighbors),
+  n_self_addiction = as.numeric(n_self_addiction)
+)] %>%
+  melt.data.table(
+    measure.vars = c("div_ind_0.5", "n_neighbors", "n_self_addiction")
+  ) %>%
+  ggplot(aes(value, name)) +
+  geom_col(
+    #aes(fill = grepl("BaCoN", name))
+  ) +
+  fillscale +
+  facet_grid(
+    . ~ fcase(
+      variable == "div_ind_0.5"      , "Div. index [...]"  ,
+      variable == "n_neighbors"      , "# Neighbors"       ,
+      variable == "n_self_addiction" , "# Self-addictions"
+    ),
+    scales = "free_x",
+    switch = "x"
+  ) +
+  theme(
+    legend.position = "none",
+    axis.title = element_blank(),
+    strip.background = element_blank(),
+    strip.text = element_text(angle = 0, hjust = 0.5)
+  )
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("stats_top_", .top),
+  5,
+  4
+)
+
+.d$coexpression %>%
+  ggplot(aes(
+    coex #, fill = grepl("BaCoN", name)
+  )) +
+  geom_histogram(bins = 80) +
+  fillscale +
+  geom_vline(xintercept = 0) +
+  facet_grid(fct_rev(name) ~ ., scales = "free_y") +
+  scale_x_continuous(limits = c(-1, 1)) +
+  labs(x = "Co-Expression") +
+  coex_hist_theme() +
+  theme(legend.position = "none")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("coexpression_top_", .top),
+  3,
+  .pheight
+)
+
+.d$predictions %>%
+  ggplot(aes(pcc_reference, fill = z_score_bin)) +
+  geom_histogram(bins = 80) +
+  scale_fill_manual(values = z_score_colors) +
+  geom_vline(xintercept = pcc_z_scores, color = "darkgrey") +
+  geom_vline(xintercept = 0) +
+  facet_grid(fct_rev(name) ~ ., scales = "free_y") +
+  #scale_x_continuous(limits = c(-0.25, NA)) +
+  labs(x = "PCC z-score", fill = "PCC z-score") +
+  theme(
+    legend.position = "top",
+    legend.direction = "vertical",
+    legend.key.size = unit(5, "mm")
+  ) +
+  coex_hist_theme()
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("z_scores_top_", .top),
+  2,
+  .pheight
+)
+
+.d$predictions[,
+  tie := fcase(
+    score %in% sort(unique(score), decreasing = TRUE)[1] , "1st tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[2] , "2nd tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[3] , "3rd tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[4] , "4th tie" ,
+    score %in% sort(unique(score), decreasing = TRUE)[5] , "5th tie"
+  ),
+  by = .(id, BaCoN_th)
+]
+
+.d$predictions[(!is.na(tie)), .N, by = .(tie, id, BaCoN_th)] %>%
+  ggplot(aes(BaCoN_th, N, fill = tie)) +
+  geom_col() +
+  scale_fill_viridis_d(option = "G", begin = 0.1, end = 0.9) +
+  labs(x = "BaCoN correction factor", y = "# pairs") +
+  theme(legend.title = element_blank())
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("ties_top_", .top),
+  6,
+  4
+)
+```
+
+## Supplementary comparison of Cholesky and PCA
+
+```{r}
+.default_prediction <- targets::tar_read(dm23Q2_default_CvE)
+.expression_genes <- colnames(CRISPRBaCoN::expression_matrix(.default_prediction))
+.fitness <- CRISPRBaCoN::fitness(.default_prediction)
+.fitness_genes <- colnames(.fitness)
+
+buffering <- local({
+  .dnames <- list(.expression_genes, .fitness_genes, c("PCC", "Cholesky", "PCA", "ComBat",
+    "PCC_z", "Cholesky_z", "PCA_z", "ComBat_z"))
+  array(NA, sapply(.dnames, length), .dnames)
+})
+
+.d <- list(PCC = file.path(cache_filepath, "23Q2_default_CvE_PCC_BaCoN_0.05", "correlation_matrix.rds"),
+  Cholesky = file.path(large_cache_filepath, "23Q2_whitening", "23Q2_default_CvE_PCC_BaCoN_0.05_whitening_Cholesky", "correlation_matrix.rds"),
+  PCA = file.path(large_cache_filepath, "23Q2_whitening", "23Q2_default_CvE_PCC_BaCoN_0.05_whitening_PCA", "correlation_matrix.rds"),
+  ComBat = file.path(large_cache_filepath, "23Q2_ComBat", "23Q2_default_CvE_PCC_BaCoN_0.05_ComBat_exp_lineage_chr_lineage", "correlation_matrix.rds")
+)
+
+for (.n in names(.d)) {
+  message(.n)
+  buffering[,,.n] <- readRDS(.d[[.n]])
+  buffering[,,str_c(.n, "_z")] <- (buffering[,,.n] - mean(buffering[,,.n], na.rm = TRUE)) / sd(buffering[,,.n], na.rm = TRUE)}
+
+coessentiality <- local({
+  .dnames <- list(.fitness_genes, .fitness_genes, c("PCC", "Cholesky", "PCA", "ComBat",
+    "PCC_z", "Cholesky_z", "PCA_z", "ComBat_z"))
+  array(NA, sapply(.dnames, length), .dnames)
+})
+
+coessentiality[,,"PCC"] <- cor(.fitness, use = pco)
+coessentiality[,,"Cholesky"] <- cor(t(whitening::whiten(t(.fitness), method = .m)), use = pco)
+coessentiality[,,"PCA"] <- cor(t(whitening::whiten(t(.fitness), method = .m)), use = pco)
+coessentiality[,,"ComBat"] <- cor(combat_correction(.fitness, "lineage"), use = pco)
+
+for (.n in c("PCC", "Cholesky", "PCA", "ComBat")) {
+  message(.n)
+  coessentiality[,,.n][lower.tri(coessentiality[,,.n], diag = TRUE)] <- NA
+  coessentiality[,,str_c(.n, "_z")] <- (coessentiality[,,.n] - mean(coessentiality[,,.n], na.rm = TRUE)) / sd(coessentiality[,,.n], na.rm = TRUE)
+}
+
+.d <- list(top_buffering_pairs = prepare_predictions_for_plotting(
+  results$IDs_23Q2$benchmarking[1],
+  results$all_predictions_23Q2, 10)$predictions[, .(expression_gene, effect_gene, sorted_pair, score)],
+  top_coess_pairs = collect_predictions(coessentiality[,,"PCC"], pairs = 10)[, .(expression_gene, effect_gene, sorted_pair, score)])
+
+.d$top_coess_pairs[, `:=`(sorted_pair = fct_reorder(sorted_pair, score, .desc = TRUE))]
+.d$top_buffering_pairs[, `:=`(sorted_pair = fct_reorder(sorted_pair, score, .desc = TRUE))]
+
+.d$top_buffering_pairs <- sapply(c("PCC", "Cholesky", "PCA", "ComBat"), \(.n) {
+  .d$top_buffering_pairs[, .(expression_gene, effect_gene, sorted_pair,
+    variable = factor(.n, levels = c("PCC", "ComBat", "Cholesky", "PCA")),
+    value = mapply(\(.g1, .g2) {buffering[.g1,.g2,.n]}, expression_gene, effect_gene),
+    z_score = mapply(\(.g1, .g2) {buffering[.g1,.g2,str_c(.n, "_z")]}, expression_gene, effect_gene))]
+}, simplify = FALSE) %>% rbindlist()
+
+.d$top_coess_pairs <- sapply(c("PCC", "Cholesky", "PCA", "ComBat"), \(.n) {
+  .d$top_coess_pairs[, .(expression_gene, effect_gene, sorted_pair,
+    variable = factor(.n, levels = c("PCC", "ComBat", "Cholesky", "PCA")),
+    value = mapply(\(.g1, .g2) {coessentiality[.g1,.g2,.n]}, expression_gene, effect_gene),
+    z_score = mapply(\(.g1, .g2) {coessentiality[.g1,.g2,str_c(.n, "_z")]}, expression_gene, effect_gene))]
+}, simplify = FALSE) %>% rbindlist()
+
+.d$buff_cor <- cor(data.frame(sapply(c("PCC", "ComBat", "Cholesky", "PCA"), \(.) {as.vector(buffering[,,.])}, simplify = FALSE)), use = pco)
+.d$coess_cor <- cor(data.frame(sapply(c("PCC", "ComBat", "Cholesky", "PCA"), \(.) {as.vector(coessentiality[,,.])}, simplify = FALSE)), use = pco)
+.fpath <- file.path(fig_directory, "supplementary_figures", "Cholesky against PCA")
+.plt_elements <- list(
+  geom_col(position = position_dodge()),
+  scale_fill_viridis_d(begin = 0.1, end = 0.9, option = "G"),
+  theme(legend.title = element_blank(), legend.position = "bottom",
+    axis.text.x = element_text(angle = 20, hjust = 1))
+)
+
+.d$top_buffering_pairs %>%
+  ggplot(aes(factor(sorted_pair), value, fill = factor(variable, levels = c("PCC", "ComBat", "Cholesky", "PCA")))) + .plt_elements +
+  labs(x = "Top 10 buffering predictions", y = "Correlation")
+plotsaver(.fpath, "Top_buffering_predictions_correlation")
+
+.d$top_buffering_pairs %>%
+  ggplot(aes(sorted_pair, z_score, fill = variable)) + .plt_elements +
+  labs(x = "Top 10 buffering predictions", y = "Z-score")
+plotsaver(.fpath, "Top_buffering_predictions_z_scores")
+
+.d$top_coess_pairs %>%
+  ggplot(aes(sorted_pair, value, fill = variable)) + .plt_elements +
+  labs(x = "Top 10 coessentiality pairs", y = "Correlation")
+plotsaver(.fpath, "Top_coessential_pares_correlation")
+
+.d$top_coess_pairs %>%
+  ggplot(aes(sorted_pair, z_score, fill = variable)) + .plt_elements +
+  labs(x = "Top 10 coessentiality pairs", y = "Z-score")
+plotsaver(.fpath, "Top_coessential_pairs_z_score")
+
+mapply(\(.m1, .m2) {data.table(methods = str_c(.m1, " ~ ", .m2),
+  cor = .d$buff_cor[.m1,.m2])}, "PCC", c("ComBat", "Cholesky", "PCA"), SIMPLIFY = FALSE) %>%
+  rbindlist() %>%
+  ggplot(aes(cor, factor(methods, levels = str_c("PCC ~ ", c("ComBat", "Cholesky", "PCA"))))) + geom_col() +
+  labs(x = "Global Buffering Correlation") + theme(axis.title.y = element_blank())
+plotsaver(.fpath, "global_correlation_buffering", 3, 3)
+
+mapply(\(.m1, .m2) {data.table(methods = str_c(.m1, " ~ ", .m2),
+  cor = .d$coess_cor[.m1,.m2])}, "PCC", c("ComBat", "Cholesky", "PCA"), SIMPLIFY = FALSE) %>% rbindlist() %>%
+  ggplot(aes(cor, factor(methods, levels = str_c("PCC ~ ", c("ComBat", "Cholesky", "PCA"))))) + geom_col() +
+  labs(x = "Global Coessentiality Correlation") + theme(axis.title.y = element_blank())
+plotsaver(.fpath, "global_correlation_coessentiality", 3, 3)
+```

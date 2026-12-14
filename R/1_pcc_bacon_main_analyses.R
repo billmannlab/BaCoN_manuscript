@@ -1,196 +1,80 @@
 ## ---- PCC and BaCoN ---
 
-# toggle to switch on after the matrices are computed.
-# Initiates the collection of top predictions
-.pred <- FALSE
-
-# .pcc_bacon <- BaCoN_pipeline(
-#   expression_matrix = gene_expression,
-#   effect_matrix = chronos,
-#   cache_path = file.path(cache, str_c(.dm, "_default_CvE_PCC_BaCoN_0.05"))
-# )
-
-
-# if (.pred) {
-#   evaluation_routine(
-#     .pcc_bacon,
-#     instructions = list(
-#       list(
-#         mat = "correlation_matrix",
-#         ref = "correlation_matrix",
-#         pairs = 10000
-#       ),
-#       list(
-#         mat = "bacon_matrix",
-#         ref = "correlation_matrix",
-#         add = "sample_scores",
-#         pairs = 10000
-#       )
-#     ) %>%
-#       setNames(str_c(.dm, c("_default_CvE_PCC", "_default_CvE_PCC_BaCoN_0.05")))
-#   )
-# }
-
-
-# CvE_PCC <- .pcc_bacon$correlation_matrix
-# CvE_BaCoN <- .pcc_bacon$bacon_matrix
-
 .bacon_results <- targets::tar_read(BaCoN_results_dm23Q2_default_CvE)
 CvE_PCC <- CRISPRBaCoN::correlations(.bacon_results$default)
 CvE_BaCoN <- CRISPRBaCoN::bacon_scores(.bacon_results$default)
 
-## ---- combat ----
+## ---- initialize dynamic gene space parameters ----
 
-# if (FALSE) {
-#   for (.m in combat_methods) {
-#     message(str_c("exp", .m, "chr", .m, sep = "_"))
-#
-#     .pcc_bacon <- BaCoN_pipeline(
-#       expression_matrix = combat_correction(gene_expression, .m),
-#       effect_matrix = combat_correction(chronos, .m),
-#       cache_path = file.path(
-#         large_cache,
-#         str_c(.dm, "_ComBat"),
-#         str_c(
-#           .dm,
-#           "default_CvE_PCC_BaCoN_0.05_ComBat_exp",
-#           .m,
-#           "chr",
-#           .m,
-#           sep = "_"
-#         )
-#       )
-#     )
-#
-#     if (.pred) {
-#       evaluation_routine(
-#         c(.pcc_bacon, list(ref = CvE_PCC)),
-#         instructions = list(
-#           list(mat = "correlation_matrix", ref = "ref", pairs = 10000),
-#           list(
-#             mat = "bacon_matrix",
-#             ref = "ref",
-#             add = "sample_scores",
-#             pairs = 10000
-#           )
-#         ) %>%
-#           setNames(str_c(
-#             .dm,
-#             c("default_CvE_PCC", "default_CvE_PCC_BaCoN_0.05"),
-#             "ComBat_exp",
-#             .m,
-#             "chr",
-#             .m,
-#             sep = "_"
-#           ))
-#       )
-#     }
-#   }
-# }
+dynamic_range_combinations <- targets::tar_read(dynamic_range_combinations)
 
-## ---- whitening ----
 
-# if (TRUE) {
-#   for (.m in methods_whiten) {
-#     message(.m)
-#     .pcc_bacon <- BaCoN_pipeline(
-#       expression_matrix = t(whitening::whiten(t(gene_expression), method = .m)),
-#       effect_matrix = t(whitening::whiten(t(chronos), method = .m)),
-#       cache_path = file.path(
-#         large_cache,
-#         str_c(.dm, "_whitening"),
-#         str_c(.dm, "_default_CvE_PCC_BaCoN_0.05_whitening_", .m)
-#       )
-#     )
-#
-#     if (.pred) {
-#       evaluation_routine(
-#         c(.pcc_bacon, list(ref = CvE_PCC)),
-#         instructions = list(
-#           list(
-#             mat = "correlation_matrix",
-#             ref = "ref",
-#             add = list("sample_scores"),
-#             pairs = 10000
-#           ),
-#           list(
-#             mat = "bacon_matrix",
-#             ref = "ref",
-#             add = "sample_scores",
-#             pairs = 10000
-#           )
-#         ) %>%
-#           setNames(str_c(
-#             .dm,
-#             c("default_CvE_PCC", "default_CvE_PCC_BaCoN_0.05"),
-#             "whitening",
-#             .m,
-#             sep = "_"
-#           ))
-#       )
-#     }
-#   }
-# }
+## ---- random subsets ----
 
-## ---- Spearman correlation ----
+cl_subsets$random <- targets::tar_read(cl_subsets_random)
 
-# if (TRUE) {
-#   .pcc_bacon <- BaCoN_pipeline(
-#     expression_matrix = gene_expression,
-#     effect_matrix = chronos,
-#     cor_method = "spearman",
-#     cache_path = file.path(
-#       large_cache,
-#       str_c(.dm, "_default_CvE_SCC_BaCoN_0.05")
-#     )
-#   )
-#   if (.pred) {
-#     evaluation_routine(
-#       c(.pcc_bacon, list(ref = CvE_PCC)),
-#       instructions = list(
-#         list(
-#           mat = "correlation_matrix",
-#           ref = "ref",
-#           add = "sample_scores",
-#           pairs = 10000
-#         ),
-#         list(
-#           mat = "bacon_matrix",
-#           ref = "ref",
-#           add = "sample_scores",
-#           pairs = 10000
-#         )
-#       ) %>%
-#         setNames(str_c(
-#           .dm,
-#           c("_default_CvE_SCC", "_default_CvE_SCC_BaCoN_0.05")
-#         ))
-#     )
-#   }
-# }
 
-## ---- Other correction factors ----
+## ---- linear regression finalization ----
 
-# if (FALSE & .dm == "23Q2") {
-#   for (.i in c(0, 0.001, 0.005, 0.01, 0.025, 0.075, 0.1, 0.125, 0.15)) {
-#     .pcc_bacon <- BaCoN_pipeline(
-#       expression_matrix = gene_expression,
-#       effect_matrix = chronos,
-#       bacon_correction_factor = .i,
-#       cache_path = file.path(
-#         reviewer_response_fpath,
-#         str_c(.dm, "_other_correction_factors"),
-#         str_c(.dm, "_default_CvE_PCC_BaCoN_", .i)
-#       )
-#     )
-#     if (.pred) {
-#       evaluation_routine(
-#         .pcc_bacon,
-#         instructions = list(
-#           list(mat = "bacon_matrix", ref = "correlation_matrix")
-#         ) %>%
-#           setNames(str_c(.dm, "default_CvE_PCC_BaCoN", .i, sep = "_"))
-#       )
-#     }
-#   }
-# }
+## Build matrices using expression term p-values and slopes:
+
+linreg_results <- targets::tar_read(linear_regression_dm23Q2_default_CvE)
+for (.tag in linreg_models[, tag]) {
+  message(.tag)
+  linreg_array <- linreg_results[[.tag]]$scores
+
+  list(linreg_matrix = linreg_array, ref = CvE_PCC) %>%
+    evaluation_routine(
+      instructions = list(list(mat = "linreg_matrix", ref = "ref")) %>%
+        setNames(str_c(.dm, "_default_CvE_linreg_", .tag))
+    )
+}
+
+
+## ---- linear regression computation random subsets ----
+
+linreg_models[, .(
+  tag,
+  cache_files = sapply(
+    tag,
+    \(.tag) {
+      length(list.files(file.path(linreg_filepath, .tag)))
+    }
+  )
+)]
+
+
+##
+
+# random_bacon_results <- targets::tar_read(BaCoN_results_dm23Q2_random_CvE)
+random_linreg_results <- targets::tar_read(
+  linear_regression_dm23Q2_random_CvE_lineage
+)
+
+for (.ss in names(cl_subsets$random)) {
+  message(.ss)
+  .subset <- cl_subsets$random[[.ss]]
+
+  ## ---- linear regression finalization random subsets ----
+
+  # requires the linreg cache files with random subsets to be computed.
+  # Cache title: str_c(.dm, "default_CvE_linreg_matrix", "eff1_exp2.lineage", .ss, sep = "_")
+  linreg_array <- random_linreg_results[[.ss]]$scores
+
+  if (.pred) {
+    list(linreg_matrix = linreg_array, ref = CvE_PCC) %>%
+      evaluation_routine(
+        instructions = list(list(
+          mat = "linreg_matrix",
+          ref = "ref" #, add = "sample_scores"
+        )) %>%
+          setNames(str_c(
+            .dm,
+            .ss,
+            "default_CvE_linreg",
+            "eff1_exp2.lineage",
+            sep = "_"
+          ))
+      )
+  }
+}

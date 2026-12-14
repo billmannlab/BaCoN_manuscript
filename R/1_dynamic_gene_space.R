@@ -7,9 +7,6 @@ CvE_PCC_complete <- cor(
   use = pco
 )
 
-.pred <- FALSE
-dynamic_bacon_results <- targets::tar_read(BaCoN_results_dm23Q2_dynamic_CvE)
-
 ids_to_do <- dynamic_range_combinations[, .I]
 
 for (.i in ids_to_do) {
@@ -36,25 +33,25 @@ if (TRUE) {
     exp_goi <- dynamic_range_combinations[.i, unlist(exp_genes)]
     chr_goi <- dynamic_range_combinations[.i, unlist(chr_genes)]
 
-    if (.pred) {
-      evaluation_routine(
-        list(
-          linreg_matrix = lm_matrix_lineage_complete[exp_goi, chr_goi],
-          ref = CvE_PCC_complete[exp_goi, chr_goi]
-        ),
-        instructions = list(list(
-          mat = "linreg_matrix",
-          ref = "ref",
-          pairs = 1500
-        )) %>%
-          setNames(str_c(
-            .dm,
-            .id,
-            "CvE_linreg",
-            "eff1_exp2.lineage",
-            sep = "_"
-          ))
-      )
-    }
+    # if (.pred) {
+    evaluation_routine(
+      list(
+        linreg_matrix = lm_matrix_lineage_complete[exp_goi, chr_goi],
+        ref = CvE_PCC_complete[exp_goi, chr_goi]
+      ),
+      instructions = list(list(
+        mat = "linreg_matrix",
+        ref = "ref",
+        pairs = 1500
+      )) %>%
+        setNames(str_c(
+          .dm,
+          .id,
+          "CvE_linreg",
+          "eff1_exp2.lineage",
+          sep = "_"
+        ))
+    )
   }
 }
+# }

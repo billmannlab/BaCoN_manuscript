@@ -202,14 +202,17 @@ prepare_predictions_for_plotting <- \(
   }
 
   if ("coexpression" %in% type) {
+    expression <- CRISPRBaCoN::expression_matrix(
+      targets::tar_read(dm23Q2_default_CvE)
+    )
     output$coexpression <- sapply(
       x[, unique(id)],
       \(.id) {
         goi <- x[
           id == .id,
-          intersect(unique(expression_gene), expression_genes)
+          intersect(unique(expression_gene), colnames(expression))
         ]
-        cormat <- cor(gene_expression[cl_subset_default, goi], use = pco)
+        cormat <- cor(expression[, goi], use = pco)
         cormat[which(lower.tri(cormat, diag = TRUE))] <- NA
         xx <- data.table(
           which(!is.na(cormat), arr.ind = TRUE),

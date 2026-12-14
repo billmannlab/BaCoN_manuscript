@@ -454,8 +454,11 @@ chromosomes_oi <- c(1:22, "X", "Y")
 
 .d <- list()
 
-goi <- union(colnames(gene_expression), colnames(chronos))
-gene_space <- ncol(gene_expression) * ncol(chronos)
+.default_prediction <- targets::tar_read(dm23Q2_default_CvE)
+.expression_genes <- colnames(CRISPRBaCoN::expression_matrix(.default_prediction))
+.fitness_genes <- colnames(CRISPRBaCoN::fitness(.default_prediction))
+goi <- union(.expression_genes, .fitness_genes)
+gene_space <- length(.expression_genes) * length(.fitness_genes)
 
 for (.c1 in chromosomes_oi) {
   for (.c2 in chromosomes_oi) {
@@ -466,10 +469,10 @@ for (.c1 in chromosomes_oi) {
 
     .all_bufferings <- prod(
       gene_database[
-        symbol %in% colnames(gene_expression) & chromosome == .c1,
+        symbol %in% .expression_genes & chromosome == .c1,
         .N
       ],
-      gene_database[symbol %in% colnames(chronos) & chromosome == .c2, .N]
+      gene_database[symbol %in% .fitness_genes & chromosome == .c2, .N]
     )
     .buffer_preds <- results$hq_predictions_23Q2_fdr_0.5[
       eff_chr == .c1 & exp_chr == .c2,

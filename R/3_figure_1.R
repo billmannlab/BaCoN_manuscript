@@ -2,11 +2,15 @@
 
 dir.create(file.path(fig_directory, "figure_1"), FALSE, TRUE)
 
+.default_prediction <- targets::tar_read(dm23Q2_default_CvE)
+.default_expression <- CRISPRBaCoN::expression_matrix(.default_prediction)
+.default_fitness <- CRISPRBaCoN::fitness(.default_prediction)
+
 # Coexpression example CDS1 - CDS2
 
 .d <- data.table(
-  cds1_exp = gene_expression[, "CDS1"],
-  cds2_eff = chronos[, "CDS2"]
+  cds1_exp = .default_expression[, "CDS1"],
+  cds2_eff = .default_fitness[, "CDS2"]
 )
 .cor <- .d[, str_c("PCC = ", round(cor(cds1_exp, cds2_eff, use = pco), 2))]
 .d %>%
@@ -63,7 +67,7 @@ heatmap_colors <- c("white", "#003958")
 
 # tissue types represented with at least 10 cell lines
 .lineages <- covariates[
-  cell_line %in% rownames(gene_expression),
+  cell_line %in% rownames(.default_expression),
   .N,
   by = lineage
 ][N > 10, lineage]
@@ -82,10 +86,10 @@ for (.b_gene in c("CDS2", "CHMP4B")) {
   for (.l in .lineages) {
     for (.g in .genes) {
       cl_oi <- intersect(
-        rownames(gene_expression),
+        rownames(.default_expression),
         covariates[lineage == .l, cell_line]
       )
-      .array[.l, .g] <- mean(gene_expression[cl_oi, .g], na.rm = TRUE)
+      .array[.l, .g] <- mean(.default_expression[cl_oi, .g], na.rm = TRUE)
     }
   }
 
@@ -178,7 +182,7 @@ for (.b_gene in c("CDS2", "CHMP4B")) {
   \(.n) {
     goi <- .d[[.n]]
     cormat <- cor(
-      gene_expression[cl_subset_default, intersect(goi, expression_genes)],
+      .default_expression[, intersect(goi, colnames(.default_expression))],
       use = pco
     )
     cormat[which(lower.tri(cormat, diag = TRUE))] <- NA

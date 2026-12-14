@@ -20,8 +20,13 @@
 
 ## ---- supplementary figures cholesky against pca ----
 
+.default_prediction <- targets::tar_read(dm23Q2_default_CvE)
+.expression_genes <- colnames(CRISPRBaCoN::expression_matrix(.default_prediction))
+.fitness <- CRISPRBaCoN::fitness(.default_prediction)
+.fitness_genes <- colnames(.fitness)
+
 buffering <- local({
-  .dnames <- list(expression_genes, chronos_genes, c("PCC", "Cholesky", "PCA", "ComBat",
+  .dnames <- list(.expression_genes, .fitness_genes, c("PCC", "Cholesky", "PCA", "ComBat",
                                                                  "PCC_z", "Cholesky_z", "PCA_z", "ComBat_z"
   ))
   array(NA, sapply(.dnames, length), .dnames)
@@ -40,20 +45,20 @@ for (.n in names(.d)) {
 
 
 coessentiality <- local({
-  .dnames <- list(chronos_genes, chronos_genes, c("PCC", "Cholesky", "PCA", "ComBat",
+  .dnames <- list(.fitness_genes, .fitness_genes, c("PCC", "Cholesky", "PCA", "ComBat",
                                                                    "PCC_z", "Cholesky_z", "PCA_z", "ComBat_z"
   ))
   array(NA, sapply(.dnames, length), .dnames)
 })
 
 # Cache title: str_c(.dm, "_default_CoEss_PCC")
-coessentiality[,,"PCC"] <- cor(chronos, use = pco)
+coessentiality[,,"PCC"] <- cor(.fitness, use = pco)
 # Cache title: str_c(.dm, "_default_CoEss_PCC_whitening_Cholesky")
-coessentiality[,,"Cholesky"] <- cor(t(whitening::whiten(t(chronos), method = .m)), use = pco)
+coessentiality[,,"Cholesky"] <- cor(t(whitening::whiten(t(.fitness), method = .m)), use = pco)
 # Cache title: str_c(.dm, "_default_CoEss_PCC_whitening_PCA")
-coessentiality[,,"PCA"] <- cor(t(whitening::whiten(t(chronos), method = .m)), use = pco)
+coessentiality[,,"PCA"] <- cor(t(whitening::whiten(t(.fitness), method = .m)), use = pco)
 # Cache title: str_c(.dm, "_default_CoEss_PCC_ComBat_lineage")
-coessentiality[,,"ComBat"] <- cor(combat_correction(chronos, "lineage"), use = pco)
+coessentiality[,,"ComBat"] <- cor(combat_correction(.fitness, "lineage"), use = pco)
 
 for (.n in c("PCC", "Cholesky", "PCA", "ComBat")) {
   message(.n)
