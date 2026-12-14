@@ -9,8 +9,8 @@
     .d[id == .id], results$all_predictions_23Q2, .top)$predictions
   
   x[, coexpressed := FALSE][
-    effect_gene %in% unique(effect_gene[duplicated(effect_gene)]), 
-    coexpressed := flag_coex(expression_gene), by = .(id, name, effect_gene)]
+    fitness_gene %in% unique(fitness_gene[duplicated(fitness_gene)]), 
+    coexpressed := flag_coex(expression_gene), by = .(id, name, fitness_gene)]
 }, simplify = FALSE) %>% rbindlist()
 
 

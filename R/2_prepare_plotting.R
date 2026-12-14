@@ -143,21 +143,21 @@ prepare_predictions_for_plotting <- \(
     x[,
       FDR := prediction_FDR(
         exp_gene_col = expression_gene,
-        eff_gene_col = effect_gene,
+        eff_gene_col = fitness_gene,
         TP_col = (ensembl |
           ohnologs |
           anvar |
           anvar_standard |
           ito |
           thompson |
-          expression_gene == effect_gene),
+          expression_gene == fitness_gene),
         save_col = (ensembl |
           ohnologs |
           anvar |
           anvar_standard |
           ito |
           thompson |
-          expression_gene == effect_gene),
+          expression_gene == fitness_gene),
         proximity_col = (sorted_pair %in% important_pairs_default$proximity),
         coex_z_score = 3
       ),
@@ -173,7 +173,7 @@ prepare_predictions_for_plotting <- \(
     output$stats <- x[,
       .(
         n_predictions = .N,
-        n_genes = length(unique(c(expression_gene, effect_gene))),
+        n_genes = length(unique(c(expression_gene, fitness_gene))),
         n_ensembl = sum(ensembl),
         n_ohnologs = sum(ohnologs),
         n_dekegel = sum(dekegel),
@@ -182,9 +182,9 @@ prepare_predictions_for_plotting <- \(
         n_anvar_standard = sum(anvar_standard),
         n_ito = sum(ito),
         n_thompson = sum(thompson),
-        n_self_addiction = sum(expression_gene == effect_gene),
+        n_self_addiction = sum(expression_gene == fitness_gene),
         n_neighbors = sum(proximity, na.rm = TRUE),
-        div_ind_0.5 = BaconData::diversity_index(expression_gene, effect_gene, 0.5),
+        div_ind_0.5 = BaconData::diversity_index(expression_gene, fitness_gene, 0.5),
         FDR = if (include_FDR) tail(FDR, 1) else NA_real_
       ),
       by = .(
@@ -250,7 +250,7 @@ prepare_predictions_for_plotting <- \(
       \(.id) {
         set.seed(12345)
 
-        .edges <- copy(x[id == .id, .(expression_gene, effect_gene, score)])
+        .edges <- copy(x[id == .id, .(expression_gene, fitness_gene, score)])
         .g <- graph_from_data_frame(.edges, directed = FALSE)
         .layout <- layout_with_fr(.g)
         .nodes <- data.table(
@@ -261,7 +261,7 @@ prepare_predictions_for_plotting <- \(
         .edges <- .edges %>%
           merge(
             .nodes,
-            by.x = c("effect_gene"),
+            by.x = c("fitness_gene"),
             by.y = c("node"),
             all.x = TRUE
           ) %>%
@@ -272,7 +272,7 @@ prepare_predictions_for_plotting <- \(
             all.x = TRUE,
             suffixes = c("end", "")
           ) %>%
-          merge(x[id == .id], by = c("expression_gene", "effect_gene", "score"))
+          merge(x[id == .id], by = c("expression_gene", "fitness_gene", "score"))
         .edges
       },
       simplify = FALSE
@@ -341,7 +341,7 @@ prepare_circos_data_from_predictions <- \(
     }
   }
   .cols_needed <- c(
-    "effect_gene",
+    "fitness_gene",
     "expression_gene",
     "exp_chr",
     "exp_pos",
@@ -378,7 +378,7 @@ prepare_circos_data_from_predictions <- \(
     chr = str_c("chr", eff_chr),
     start = eff_pos - 10000,
     end = eff_pos + 10000,
-    gene = effect_gene
+    gene = fitness_gene
   )]
   .circos$links_2 <- .data[, .(
     chr = str_c("chr", exp_chr),

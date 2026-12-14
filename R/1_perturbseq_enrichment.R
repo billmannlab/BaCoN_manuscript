@@ -49,16 +49,16 @@ normalized_expression <- \(x) {
 TopPredEnrichment <- \(NE, TPP = TPP_BaCoN, th) {
   df <- reshape2::melt(
     NE,
-    varnames = c("expression_gene", "effect_gene"),
+    varnames = c("expression_gene", "fitness_gene"),
     value.name = "z_score",
     as.is = TRUE
   ) %>%
     left_join(
-      TPP[, c("expression_gene", "effect_gene", "score")],
-      by = c("expression_gene", "effect_gene")
+      TPP[, c("expression_gene", "fitness_gene", "score")],
+      by = c("expression_gene", "fitness_gene")
     )
 
-  df <- df[df$expression_gene != df$effect_gene, ]
+  df <- df[df$expression_gene != df$fitness_gene, ]
 
   q <- sum(!is.na(df$z_score) & !is.na(df$score) & df$z_score > th)
   m <- sum(!is.na(df$z_score) & df$z_score > th)
@@ -83,7 +83,7 @@ TopPredEnrichment_DM <- \(x, th) {
   gene_overlap <- colnames(x)[
     colnames(x) %in%
       TPP_BaCoN$expression_gene |
-      colnames(x) %in% TPP_BaCoN$effect_gene
+      colnames(x) %in% TPP_BaCoN$fitness_gene
   ]
 
   diag(x) <- NA
@@ -97,7 +97,7 @@ TopPredEnrichment_DM <- \(x, th) {
 
   mat_melt <- reshape2::melt(
     mat_norm_overlap,
-    varnames = c("expression_gene", "effect_gene"),
+    varnames = c("expression_gene", "fitness_gene"),
     value.name = "z_score",
     as.is = TRUE,
     na.rm = TRUE
@@ -105,7 +105,7 @@ TopPredEnrichment_DM <- \(x, th) {
 
   sorted_gene_pairs <- sort_gene_pairs(
     mat_melt$expression_gene,
-    mat_melt$effect_gene
+    mat_melt$fitness_gene
   )
 
   df <- mat_melt %>%

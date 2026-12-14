@@ -21,12 +21,12 @@ for (.id in .d$preds[, unique(id)]) {
       proximity = .n,
       draws = .d$preds[
         id == .id &
-          expression_gene != effect_gene,
+          expression_gene != fitness_gene,
         .N
       ], # no selfs
       whites_drawn = .d$preds[
         id == .id &
-          expression_gene != effect_gene & # no selfs
+          expression_gene != fitness_gene & # no selfs
           eff_chr_arm == exp_chr_arm &
           distance %between% c(.th1 * 1e6, .th2 * 1e6),
         .N
@@ -53,12 +53,12 @@ for (.id in .d$preds[, unique(id)]) {
     proximity = .n,
     draws = .d$preds[
       id == .id &
-        expression_gene != effect_gene,
+        expression_gene != fitness_gene,
       .N
     ], # no selfs
     whites_drawn = .d$preds[
       id == .id &
-        expression_gene != effect_gene & # no selfs
+        expression_gene != fitness_gene & # no selfs
         eff_chr_arm == exp_chr_arm &
         distance >= 20 * 1e6,
       .N
@@ -81,12 +81,12 @@ for (.id in .d$preds[, unique(id)]) {
     proximity = .n,
     draws = .d$preds[
       id == .id &
-        expression_gene != effect_gene,
+        expression_gene != fitness_gene,
       .N
     ], # no selfs
     whites_drawn = .d$preds[
       id == .id &
-        expression_gene != effect_gene & # no selfs
+        expression_gene != fitness_gene & # no selfs
         eff_chr == exp_chr &
         eff_chr_arm != exp_chr_arm, # same chr, diff arm
       .N
@@ -115,13 +115,13 @@ for (.id in .d$preds[, unique(id)]) {
       proximity = .n,
       draws = .d$preds[
         id == .id &
-          expression_gene != effect_gene & # no selfs
+          expression_gene != fitness_gene & # no selfs
           !sorted_pair %in% important_pairs_default$coexpressed_z3,
         .N
       ], # no coex predictions
       whites_drawn = .d$preds[
         id == .id &
-          expression_gene != effect_gene & # no selfs
+          expression_gene != fitness_gene & # no selfs
           !sorted_pair %in% important_pairs_default$coexpressed_z3 & # no coex predictions
           eff_chr_arm == exp_chr_arm &
           distance %between% c(.th1 * 1e6, .th2 * 1e6),
@@ -152,13 +152,13 @@ for (.id in .d$preds[, unique(id)]) {
     proximity = .n,
     draws = .d$preds[
       id == .id &
-        expression_gene != effect_gene & # no selfs
+        expression_gene != fitness_gene & # no selfs
         !sorted_pair %in% important_pairs_default$coexpressed_z3,
       .N
     ], # no coex predictions
     whites_drawn = .d$preds[
       id == .id &
-        expression_gene != effect_gene & # no selfs
+        expression_gene != fitness_gene & # no selfs
         !sorted_pair %in% important_pairs_default$coexpressed_z3 & # no coex predictions
         eff_chr_arm == exp_chr_arm &
         distance >= 20 * 1e6,
@@ -183,13 +183,13 @@ for (.id in .d$preds[, unique(id)]) {
     proximity = .n,
     draws = .d$preds[
       id == .id &
-        expression_gene != effect_gene & # no selfs
+        expression_gene != fitness_gene & # no selfs
         !sorted_pair %in% important_pairs_default$coexpressed_z3,
       .N
     ], # no coex predictions
     whites_drawn = .d$preds[
       id == .id &
-        expression_gene != effect_gene & # no selfs
+        expression_gene != fitness_gene & # no selfs
         !sorted_pair %in% important_pairs_default$coexpressed_z3 & # no coex predictions
         eff_chr == exp_chr &
         eff_chr_arm != exp_chr_arm, # same chr, diff arm

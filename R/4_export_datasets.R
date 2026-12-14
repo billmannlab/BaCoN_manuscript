@@ -134,14 +134,14 @@ data_export$EV1 <- data_export$EV1[
 
 data_export$EV1 <- data_export$EV1 %>%
   merge(exp_gene_info, by = "expression_gene", all.x = TRUE, sort = FALSE) %>%
-  merge(eff_gene_info, by = "effect_gene", all.x = TRUE, sort = FALSE)
+  merge(eff_gene_info, by = "fitness_gene", all.x = TRUE, sort = FALSE)
 
 data_export$EV1[exp_chr_arm == eff_chr_arm, distance := abs(exp_pos - eff_pos)]
 data_export$EV1[, `:=`(
-  self_addiction = expression_gene == effect_gene,
+  self_addiction = expression_gene == fitness_gene,
   proximity = sorted_pair %in% important_pairs_complete$proximity,
   proximity_class = fcase(
-    expression_gene == effect_gene                  , "self-addiction"        ,
+    expression_gene == fitness_gene                 , "self-addiction"        ,
     exp_chr_arm == eff_chr_arm & distance <= 1e7    , "same arm, <10mbp"      ,
     exp_chr_arm == eff_chr_arm                      , "same arm, >10mbp"      ,
     exp_chr == eff_chr & exp_chr_arm != eff_chr_arm , "different arm"         ,
@@ -161,7 +161,7 @@ data_export$EV1[,
 data_export$EV1 <- data_export$EV1[
   order(Cholesky_BaCoN_rank, PCC_rank),
   .(
-    buffered_gene = effect_gene,
+    buffered_gene = fitness_gene,
     buffering_gene = expression_gene,
     #sorted_pair,
     PCC,
@@ -253,6 +253,10 @@ data_export$EV3 <- list(
   ncRNAs = copy(readRDS(file.path(cache, "23Q2_data_export", "55_lncRNAs.rds")))
 )
 
+if ("effect_gene" %in% names(data_export$EV3$ncRNAs)) {
+  setnames(data_export$EV3$ncRNAs, "effect_gene", "fitness_gene")
+}
+
 data_export$EV3$hq_set[, prediction_class := "protein_coding_protein_coding"]
 data_export$EV3$ncRNAs[, `:=`(
   proximity = eff_chr_arm == exp_chr_arm & distance <= proximity_threshold,
@@ -278,7 +282,7 @@ data_export$EV3 <- sapply(
 data_export$EV3 <- data_export$EV3[
   order(score, pcc_reference, decreasing = TRUE),
   .(
-    buffered_gene = effect_gene,
+    buffered_gene = fitness_gene,
     buffering_gene_ncRNA = expression_gene,
     prediction_class,
     Cholesky_BaCoN = score,

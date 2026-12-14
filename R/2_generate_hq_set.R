@@ -7,9 +7,9 @@
 )$predictions[order(rank)]
 
 .d[, coexpressed := FALSE][
-  effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
+  fitness_gene %in% unique(fitness_gene[duplicated(fitness_gene)]),
   coexpressed := flag_coex(expression_gene),
-  by = effect_gene
+  by = fitness_gene
 ]
 
 .d[
@@ -27,6 +27,6 @@
 
 for (.fdr in 0.5) {
   results[[str_c("hq_predictions_23Q2_fdr_", .fdr)]] <- .d[
-    FDR <= .fdr & !coexpressed & expression_gene != effect_gene & !proximity
+    FDR <= .fdr & !coexpressed & expression_gene != fitness_gene & !proximity
   ]
 }

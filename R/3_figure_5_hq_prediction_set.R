@@ -87,8 +87,8 @@ fig5_data$linreg_top_preds <- prepare_predictions_for_plotting(
 )$predictions
 
 # Cache title: 23Q2_default_CvE_linreg_matrix_eff1_exp2.lineage
-lm_matrix_lineage_complete <- targets::tar_read(
-  linear_regression_dm23Q2_complete_CvE_lineage
+lm_matrix_lineage_complete <- CRISPRBaCoN::regression_results(
+  targets::tar_read(linear_regression_dm23Q2_complete_CvE_lineage)
 )$scores
 # lm_matrix_lineage_complete <- build_lm_matrix(
 #   rownames = colnames(gene_expression_complete),
@@ -102,7 +102,7 @@ lm_matrix_lineage_complete <- targets::tar_read(
 # )
 
 fig5_data$linreg_all_scores <- lm_matrix_lineage_complete %>%
-  melt_array_to_dt("expression_gene", "effect_gene", "mlog10_pval")
+  melt_array_to_dt("expression_gene", "fitness_gene", "mlog10_pval")
 
 fig5_data$linreg_all_scores[, `:=`(pcc_reference = as.vector(CvE_PCC))]
 
@@ -118,7 +118,7 @@ fig5_data$linreg_all_scores[, `:=`(
 
 fig5_data$linreg_FDR_comparison <- fig5_data$linreg_all_scores[1:100000]
 fig5_data$linreg_FDR_comparison[,
-  sorted_pair := sort_gene_pairs(expression_gene, effect_gene)
+  sorted_pair := sort_gene_pairs(expression_gene, fitness_gene)
 ]
 fig5_data$linreg_FDR_comparison <- fig5_data$linreg_FDR_comparison %>%
   add_prediction_metadata()
@@ -126,7 +126,7 @@ fig5_data$linreg_FDR_comparison <- fig5_data$linreg_FDR_comparison %>%
 fig5_data$linreg_FDR_comparison[,
   FDR := prediction_FDR(
     exp_gene_col = expression_gene,
-    eff_gene_col = effect_gene,
+    eff_gene_col = fitness_gene,
     TP_col = (ensembl |
       ohnologs |
       anvar |
@@ -134,7 +134,7 @@ fig5_data$linreg_FDR_comparison[,
       ito |
       gemini |
       thompson |
-      expression_gene == effect_gene),
+      expression_gene == fitness_gene),
     save_col = (ensembl |
       ohnologs |
       anvar |
@@ -142,7 +142,7 @@ fig5_data$linreg_FDR_comparison[,
       ito |
       gemini |
       thompson |
-      expression_gene == effect_gene),
+      expression_gene == fitness_gene),
     proximity_col = (sorted_pair %in% important_pairs_default$proximity),
     coex_z_score = 3
   )
@@ -194,7 +194,7 @@ fig5_data$FDR_cutoff_lines <- c(
 .d <- list(
   top_linreg_preds = fig5_data$linreg_top_preds[,
     .(
-      effect_gene,
+      fitness_gene,
       expression_gene,
       mlog10_pval = score,
       pcc_reference,
@@ -205,7 +205,7 @@ fig5_data$FDR_cutoff_lines <- c(
   all_pairs = fig5_data$linreg_all_scores[
     sample(1:.N, 1000000),
     .(
-      effect_gene,
+      fitness_gene,
       expression_gene,
       mlog10_pval,
       pcc_reference,
@@ -217,13 +217,13 @@ fig5_data$FDR_cutoff_lines <- c(
     which(
       expression_gene %in%
         results$hq_predictions_23Q2_fdr_0.5[, unique(expression_gene)] &
-        effect_gene %in%
-          results$hq_predictions_23Q2_fdr_0.5[, unique(effect_gene)]
+        fitness_gene %in%
+          results$hq_predictions_23Q2_fdr_0.5[, unique(fitness_gene)]
     ),
     .(
-      effect_gene,
+      fitness_gene,
       expression_gene,
-      sorted_pair = sort_gene_pairs(expression_gene, effect_gene),
+      sorted_pair = sort_gene_pairs(expression_gene, fitness_gene),
       mlog10_pval,
       pcc_reference,
       facet = "Top predictions"
@@ -283,16 +283,16 @@ plotsaver(
 
 for (.top in c(100, 1000)) {
   fig5_data$linreg_FDR_comparison[, coexpressed := FALSE][
-    effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
+    fitness_gene %in% unique(fitness_gene[duplicated(fitness_gene)]),
     coexpressed := flag_coex(expression_gene),
-    by = effect_gene
+    by = fitness_gene
   ]
 
   fig5_data$linreg_FDR_comparison[, `:=`(
     coexpressed = cumsum(coexpressed) / .I,
-    self_addiction = cumsum(effect_gene == expression_gene) / .I,
+    self_addiction = cumsum(fitness_gene == expression_gene) / .I,
     proximity = cumsum(
-      sort_gene_pairs(expression_gene, effect_gene) %in%
+      sort_gene_pairs(expression_gene, fitness_gene) %in%
         important_pairs_default$proximity
     ) /
       .I
@@ -759,7 +759,7 @@ dev.off()
 ## ---- plots circos plots barplot ----
 
 .d <- results$hq_predictions_23Q2_fdr_0.5[, .(
-  gene1 = effect_gene,
+  gene1 = fitness_gene,
   gene2 = expression_gene,
   ensembl
 )] %>%

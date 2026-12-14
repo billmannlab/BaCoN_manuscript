@@ -21,7 +21,7 @@ for (.n in names(.d)) {
     `:=`(
       FDR = prediction_FDR(
         exp_gene_col = expression_gene,
-        eff_gene_col = effect_gene,
+        eff_gene_col = fitness_gene,
         TP_col = (ensembl |
           ohnologs |
           anvar |
@@ -44,7 +44,7 @@ for (.n in names(.d)) {
       ),
       FDR_alternative = prediction_FDR(
         exp_gene_col = expression_gene,
-        eff_gene_col = effect_gene,
+        eff_gene_col = fitness_gene,
         TP_col = (ensembl |
           ohnologs |
           anvar |
@@ -66,7 +66,7 @@ for (.n in names(.d)) {
       ),
       FDR_all_non_FP = prediction_FDR(
         exp_gene_col = expression_gene,
-        eff_gene_col = effect_gene,
+        eff_gene_col = fitness_gene,
         save_col = (ensembl |
           ohnologs |
           anvar |

@@ -79,7 +79,7 @@ for (.b_gene in c("CDS2", "CHMP4B")) {
   .d <- results$all_predictions_23Q2[id == str_c("23Q2_default_CvE_PCC")][
     order(score, pcc_reference, decreasing = TRUE)
   ][1:100]
-  .genes <- .d[effect_gene == .b_gene, unique(expression_gene)]
+  .genes <- .d[fitness_gene == .b_gene, unique(expression_gene)]
 
   .array <- array(0, c(length(.lineages), length(.genes)), list(.lineages, .genes))
 
@@ -171,9 +171,9 @@ for (.b_gene in c("CDS2", "CHMP4B")) {
 
 .d <- list(
   all_top_100 = .d[, expression_gene],
-  CDS2 = .d[effect_gene == "CDS2", expression_gene],
-  CHMP4B = .d[effect_gene == "CHMP4B", expression_gene],
-  not_CDS2_CHMP4B = .d[!effect_gene %in% c("CDS2", "CHMP4B"), expression_gene]
+  CDS2 = .d[fitness_gene == "CDS2", expression_gene],
+  CHMP4B = .d[fitness_gene == "CHMP4B", expression_gene],
+  not_CDS2_CHMP4B = .d[!fitness_gene %in% c("CDS2", "CHMP4B"), expression_gene]
 )
 
 
@@ -235,14 +235,14 @@ plotsaver(file.path(fig_directory, "figure_1"), "fig1f", 2.5, 5)
 )
 
 .d$predictions[, coexpressed := FALSE][
-  effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
+  fitness_gene %in% unique(fitness_gene[duplicated(fitness_gene)]),
   coexpressed := flag_coex(expression_gene),
-  by = effect_gene
+  by = fitness_gene
 ]
 .d$network[, coexpressed := FALSE][
-  effect_gene %in% unique(effect_gene[duplicated(effect_gene)]),
+  fitness_gene %in% unique(fitness_gene[duplicated(fitness_gene)]),
   coexpressed := flag_coex(expression_gene),
-  by = effect_gene
+  by = fitness_gene
 ]
 
 

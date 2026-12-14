@@ -1,47 +1,22 @@
+subset_regression_prediction <- function(object, expression_genes, fitness_genes) {
+  object@expression <- object@expression[expression_genes, , drop = FALSE]
+  object@fitness <- object@fitness[fitness_genes, , drop = FALSE]
+  for (slot in c(
+    "correlations", "bacon_scores", "regression_scores",
+    "regression_p_values", "regression_slopes"
+  )) {
+    matrix <- methods::slot(object, slot)
+    if (!is.null(matrix)) {
+      methods::slot(object, slot) <- matrix[expression_genes, fitness_genes, drop = FALSE]
+    }
+  }
+  methods::validObject(object)
+  object
+}
+
 linear_regression_pair_mask <- function(object) {
   correlations <- cor(expression_matrix(object), fitness(object))
   correlations >= mean(correlations, na.rm = TRUE) + sd(correlations, na.rm = TRUE)
-}
-
-linear_regression_matrices <- function(object, covariate = NULL, pairs = NULL) {
-  expression <- expression_matrix(object)
-  effect <- fitness(object)
-  metadata <- object@cell_line_metadata
-  cell_lines <- rownames(expression)
-  model_data <- data.frame(
-    g1_effect = numeric(length(cell_lines)),
-    g2_expression = numeric(length(cell_lines))
-  )
-  if (!is.null(covariate)) {
-    model_data[[covariate]] <- metadata[[covariate]][
-      match(cell_lines, metadata$cell_line)
-    ]
-  }
-  formula <- reformulate(c("g2_expression", covariate), response = "g1_effect")
-  genes <- which(colSums(expression != 0, na.rm = TRUE) > 0)
-  dimensions <- list(colnames(expression), colnames(effect))
-  p_values <- matrix(NA_real_, ncol(expression), ncol(effect), dimnames = dimensions)
-  slopes <- p_values
-
-  walk(seq_len(ncol(effect)), \(i) {
-    model_data$g1_effect <- effect[, i]
-    selected_genes <- if (is.null(pairs)) genes else genes[which(pairs[genes, i])]
-    coefficients <- map(selected_genes, \(j) {
-      model_data$g2_expression <- expression[, j]
-      summary(lm(formula, data = model_data))$coefficients[
-        "g2_expression", c("Pr(>|t|)", "Estimate")
-      ]
-    })
-    if (length(coefficients)) {
-      coefficients <- do.call(rbind, coefficients)
-      p_values[selected_genes, i] <<- coefficients[, 1]
-      slopes[selected_genes, i] <<- coefficients[, 2]
-    }
-  })
-
-  scores <- -log10(p_values)
-  scores[which(slopes < 0)] <- -scores[which(slopes < 0)]
-  list(p_values = p_values, slopes = slopes, scores = scores)
 }
 
 import_depmap_covariates <- function(path) {
@@ -255,38 +230,38 @@ dynamic_buffering_prediction <- function(
   )
 }
 
-evaluate_buffering_prediction <- function(object, reference = NULL, pairs = 5000) {
-  matrices <- list(
-    PCC = correlations(object),
-    BaCoN = bacon_scores(object)
-  )
-  evaluate_matrix <- function(matrix, predictions = NULL) {
-    if (is.null(predictions)) {
-      indices <- which(!is.na(matrix) & matrix > 0, arr.ind = TRUE)
-      scores <- matrix[indices]
-      if (length(scores) > pairs) {
-        cutoff <- sort(scores, decreasing = TRUE)[pairs]
-        indices <- indices[scores >= cutoff, , drop = FALSE]
-      }
-      predictions <- data.table(
-        expression_gene = rownames(matrix)[indices[, 1]],
-        effect_gene = colnames(matrix)[indices[, 2]],
-        score = matrix[indices]
-      )
-    }
-    predictions[, sorted_pair := sort_gene_pairs(expression_gene, effect_gene)]
-    if (!is.null(reference)) {
-      predictions[, pcc_reference := reference[cbind(
-        match(expression_gene, rownames(reference)),
-        match(effect_gene, colnames(reference))
-      )]]
-      setorder(predictions, -score, -pcc_reference, na.last = TRUE)
+evaluate_buffering_prediction <- function(
+  object, reference = NULL, pairs = 5000, true_positive_pairs,
+  proximity_pairs, protected_pairs = true_positive_pairs,
+  scores = c("PCC", "BaCoN")
+) {
+  matrices <- list()
+  if ("PCC" %in% scores) matrices$PCC <- correlations(object)
+  if ("BaCoN" %in% scores) matrices$BaCoN <- bacon_scores(object)
+  if ("regression" %in% scores) {
+    matrices$regression <- regression_results(object)$scores
+  }
+  evaluate_matrix <- function(matrix, score) {
+    predictions <- top_predictions(
+      object, pairs = pairs, reference_correlations = reference, score = score
+    ) |>
+      annotate_predictions(
+        object = object,
+        true_positive_pairs = true_positive_pairs,
+        proximity_pairs = proximity_pairs,
+        protected_pairs = protected_pairs,
+        coexpression_source = "original"
+      ) |>
+      as.data.table()
+    predictions[, c("correlation", "rank") := NULL]
+    if (is.null(reference)) {
+      predictions[, reference_correlation := NULL]
     } else {
-      setorder(predictions, -score, na.last = TRUE)
+      setnames(predictions, "reference_correlation", "pcc_reference")
     }
     setcolorder(predictions, c(
       "score", if (!is.null(reference)) "pcc_reference",
-      "expression_gene", "effect_gene", "sorted_pair"
+      "expression_gene", "fitness_gene", "sorted_pair"
     ))
     stats <- list(
       nrow = nrow(matrix), ncol = ncol(matrix),
@@ -304,16 +279,15 @@ evaluate_buffering_prediction <- function(object, reference = NULL, pairs = 5000
     }
     list(predictions = predictions, matrix_stats = stats)
   }
-  bacon_predictions <- as.data.table(top_predictions(object, pairs = pairs))
-  setnames(bacon_predictions, "fitness_gene", "effect_gene")
-  bacon_predictions[, c("correlation", "rank") := NULL]
-  list(
-    PCC = evaluate_matrix(matrices$PCC),
-    BaCoN = evaluate_matrix(matrices$BaCoN, bacon_predictions)
-  )
+  imap(matrices, \(matrix, score) {
+    evaluate_matrix(matrix, if (score == "PCC") "correlation" else score)
+  })
 }
 
-collect_target_evaluations <- function(default, random, dynamic, spearman, correction_factors) {
+collect_target_evaluations <- function(
+  default, random, dynamic, spearman, correction_factors, linreg = list(),
+  random_linreg = list(), dynamic_linreg = list()
+) {
   evaluations <- list()
   add_methods <- function(methods, prefix, association = "PCC", dynamic_space = FALSE) {
     for (method in names(methods)) {
@@ -348,6 +322,17 @@ collect_target_evaluations <- function(default, random, dynamic, spearman, corre
   for (factor in names(correction_factors)) {
     id <- paste0("23Q2_default_CvE_PCC_BaCoN_", factor)
     evaluations[[id]] <- correction_factors[[factor]]$BaCoN
+  }
+  for (model in names(linreg)) {
+    evaluations[[paste0("23Q2_default_CvE_linreg_", model)]] <- linreg[[model]]
+  }
+  for (subset in names(random_linreg)) {
+    id <- paste0("23Q2_", subset, "_default_CvE_linreg_eff1_exp2.lineage")
+    evaluations[[id]] <- random_linreg[[subset]]
+  }
+  for (space in names(dynamic_linreg)) {
+    id <- paste0("23Q2_", space, "_CvE_linreg_eff1_exp2.lineage")
+    evaluations[[id]] <- dynamic_linreg[[space]]
   }
 
   list(

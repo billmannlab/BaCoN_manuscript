@@ -205,6 +205,15 @@ uncorrected_default <- uncorrected_prediction |>
 ```
 
 ```{r}
+source("R_targets/tar_functions.R")
+uncorrected_default_evaluation <- evaluate_buffering_prediction(
+  uncorrected_default,
+  true_positive_pairs = targets::tar_read(evaluation_true_positive_pairs),
+  proximity_pairs = targets::tar_read(evaluation_proximity_pairs)
+)
+```
+
+```{r}
 uncorrected_whitening <- c("PCA", "Cholesky") |>
   setNames(c("PCA", "Cholesky")) |>
   map(\(method) {
@@ -213,6 +222,16 @@ uncorrected_whitening <- c("PCA", "Cholesky") |>
       correlate() |>
       BaCoN()
   })
+```
+
+```{r}
+uncorrected_whitening_evaluations <- map(uncorrected_whitening, \(object) {
+  evaluate_buffering_prediction(
+    object, reference = correlations(uncorrected_default),
+    true_positive_pairs = targets::tar_read(evaluation_true_positive_pairs),
+    proximity_pairs = targets::tar_read(evaluation_proximity_pairs)
+  )
+})
 ```
 
 ```{r}
@@ -227,6 +246,16 @@ uncorrected_combat <- c("lineage", "growthpattern", "chromosome", "chromosome_ar
       correlate() |>
       BaCoN()
   })
+```
+
+```{r}
+uncorrected_combat_evaluations <- map(uncorrected_combat, \(object) {
+  evaluate_buffering_prediction(
+    object, reference = correlations(uncorrected_default),
+    true_positive_pairs = targets::tar_read(evaluation_true_positive_pairs),
+    proximity_pairs = targets::tar_read(evaluation_proximity_pairs)
+  )
+})
 ```
 
 ## Other data types
@@ -289,6 +318,21 @@ chronos_copy_number <- BufferingPrediction(
 ) |>
   correlate() |>
   BaCoN()
+```
+
+```{r}
+other_datatype_evaluations <- list(
+  chronos_methylation = chronos_methylation,
+  demeter_protein = demeter_protein,
+  demeter_expression = demeter_expression,
+  chronos_protein = chronos_protein,
+  chronos_copy_number = chronos_copy_number
+) |>
+  map(\(object) evaluate_buffering_prediction(
+    object,
+    true_positive_pairs = targets::tar_read(evaluation_true_positive_pairs),
+    proximity_pairs = targets::tar_read(evaluation_proximity_pairs)
+  ))
 ```
 
 ## RNA-inclusive gene space
@@ -439,9 +483,15 @@ rna_cholesky <- rna_prediction |>
 ```{r}
 source("R_targets/tar_functions.R")
 rna_evaluations <- list(
-  default = evaluate_buffering_prediction(rna_default),
+  default = evaluate_buffering_prediction(
+    rna_default,
+    true_positive_pairs = targets::tar_read(evaluation_true_positive_pairs),
+    proximity_pairs = targets::tar_read(evaluation_proximity_pairs)
+  ),
   Cholesky = evaluate_buffering_prediction(
-    rna_cholesky, reference = correlations(rna_default)
+    rna_cholesky, reference = correlations(rna_cholesky),
+    true_positive_pairs = targets::tar_read(evaluation_true_positive_pairs),
+    proximity_pairs = targets::tar_read(evaluation_proximity_pairs)
   )
 )
 ```
@@ -463,7 +513,7 @@ rna_plot_predictions <- imap(rna_evaluations, \(evaluation, method) {
     c("expression_class", "exp_chr", "exp_pos", "exp_chr_arm"))
   predictions <- merge(
     predictions, rna_gene_info,
-    by.x = "effect_gene", by.y = "gene", all.x = TRUE, sort = FALSE
+    by.x = "fitness_gene", by.y = "gene", all.x = TRUE, sort = FALSE
   )
   setnames(predictions, c("class", "chr", "pos", "chr_arm"),
     c("effect_class", "eff_chr", "eff_pos", "eff_chr_arm"))
@@ -1047,6 +1097,313 @@ plotsaver(
   6,
   4
 )
+```
+
+## Legacy correction factor panels
+
+```{r, eval=FALSE}
+#fillscale <- scale_fill_manual(values = c("TRUE" = "navy", "FALSE" = "#434343"))
+
+shared_elements <- list(
+  theme(
+    legend.position = "bottom",
+    legend.title = element_blank(),
+    strip.background = element_blank(),
+    strip.placement = "outside",
+    strip.text = element_text(size = 10, angle = 90, hjust = 0)
+  )
+)
+
+pdf(
+  file.path(fig_directory, "figure_3", str_c("all_paralog_sets_top_", .top, ".pdf")),
+  9,
+  .pheight
+)
+
+.d$paralogs %>%
+  ggplot(aes(n_paralogs, name)) +
+  geom_col(
+    #aes(fill = grepl("BaCoN", name))
+  ) +
+  geom_vline(
+    aes(xintercept = n_paralogs),
+    .d$paralogs[name == "PCC + BaCoN"],
+    color = "darkgrey",
+    linetype = "dotted"
+  ) +
+  shared_elements +
+  fillscale +
+  labs(
+    x = "# paralog pairs among top100 buffering predictions",
+    y = "A priori correction + PCC"
+  ) +
+  facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("all_paralog_sets_paralog_hits_top_", .top),
+  9,
+  .pheight
+)
+
+.d$paralogs %>%
+  ggplot(aes(paralog_fc / 1000, name)) +
+  geom_col(
+    #aes(fill = grepl("BaCoN", name))
+  ) +
+  geom_vline(
+    aes(xintercept = paralog_fc / 1000),
+    .d$paralogs[name == "PCC + BaCoN"],
+    color = "darkgrey",
+    linetype = "dotted"
+  ) +
+  shared_elements +
+  fillscale +
+  scale_x_continuous(
+    position = "top",
+    #labels = \(x) format(x, scientific = TRUE)#scales::comma
+  ) +
+  labs(x = "Enrichment [foldchange x1000]", y = "A priori correction + PCC") +
+  facet_wrap(. ~ paralog_set, nrow = 1, scales = "free_x")
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("all_paralog_sets_paralog_fc_top_", .top),
+  9,
+  .pheight
+)
+
+dev.off()
+
+.d$stats[, .(
+  name,
+  div_ind_0.5 = as.numeric(div_ind_0.5),
+  n_neighbors = as.numeric(n_neighbors),
+  n_self_addiction = as.numeric(n_self_addiction)
+)] %>%
+  melt.data.table(
+    measure.vars = c("div_ind_0.5", "n_neighbors", "n_self_addiction")
+  ) %>%
+  ggplot(aes(value, name)) +
+  geom_col(aes(fill = grepl("BaCoN", name))) +
+  #shared_elements +
+  fillscale +
+  #labs() +
+  facet_grid(
+    . ~ fcase(
+      variable == "div_ind_0.5"      , "Div. index [...]"  ,
+      variable == "n_neighbors"      , "# Neighbors"       ,
+      variable == "n_self_addiction" , "# Self-addictions"
+    ),
+    scales = "free_x",
+    switch = "x"
+  ) +
+  theme(
+    legend.position = "none",
+    axis.title = element_blank(),
+    strip.background = element_blank(),
+    strip.text = element_text(angle = 0, hjust = 0.5)
+  )
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("div_ind_neighbors_selfs_top_", .top),
+  5,
+  4
+)
+
+.d$coexpression %>%
+  ggplot(aes(coex, fill = grepl("BaCoN", name))) +
+  geom_histogram(bins = 80) +
+  fillscale +
+  geom_vline(xintercept = 0) +
+  facet_grid(fct_rev(name) ~ ., scales = "free_y") +
+  scale_x_continuous(limits = c(-1, 1)) +
+  labs(x = "Co-Expression") +
+  coex_hist_theme()
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("coex_histogram_top_", .top),
+  3,
+  .pheight
+)
+
+.d$z_scores <- .d$stats %>%
+  melt.data.table(
+    measure.vars = grep("z_sc", names(.d$stats), value = TRUE),
+    variable.name = "z_score_bin"
+  )
+
+.d$z_scores[,
+  z_score_bin := factor(
+    z_score_bin,
+    levels = rev(c("z_sc_l0", "z_sc_0_1", "z_sc_1_2", "z_sc_2_3", "z_sc_gr3")),
+    labels = rev(c("< 0", "0-1", "1-2", "2-3", "> 3"))
+  )
+]
+
+.d$z_scores %>%
+  ggplot(aes(value, name, fill = z_score_bin)) +
+  geom_col() +
+  scale_fill_manual(values = z_score_colors) +
+  labs(x = str_c("% of top", .top, " predictions"), fill = "PCC z-score") +
+  guides(fill = guide_legend(ncol = 1)) +
+  theme(
+    axis.text.y = element_blank(),
+    axis.title.y = element_blank(),
+    axis.ticks.y = element_blank(),
+    legend.position = "top",
+    legend.direction = "vertical",
+    legend.key.size = unit(5, "mm")
+  )
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("z_scores_top_", .top),
+  2,
+  .pheight
+)
+```
+
+## Correction factor binned z-scores
+
+```{r, eval=FALSE}
+.d$z_scores <- .d$stats %>%
+  melt.data.table(
+    measure.vars = grep("z_sc", names(.d$stats), value = TRUE),
+    variable.name = "z_score_bin"
+  )
+
+.d$z_scores[, z_score_bin := factor(
+  z_score_bin,
+  levels = rev(c("z_sc_l0", "z_sc_0_1", "z_sc_1_2", "z_sc_2_3", "z_sc_gr3")),
+  labels = rev(c("< 0", "0-1", "1-2", "2-3", "> 3"))
+)]
+
+.d$z_scores %>%
+  ggplot(aes(value, name, fill = z_score_bin)) +
+  geom_col() +
+  scale_fill_manual(values = z_score_colors) +
+  labs(x = str_c("% of top", .top, " predictions"), fill = "PCC z-score") +
+  guides(fill = guide_legend(ncol = 1)) +
+  theme(
+    axis.text.y = element_blank(),
+    axis.title.y = element_blank(),
+    axis.ticks.y = element_blank(),
+    legend.position = "top",
+    legend.direction = "vertical",
+    legend.key.size = unit(5, "mm")
+  )
+
+plotsaver(
+  file.path(fig_directory, "reviewer_response_other_correction_factors"),
+  str_c("z_scores_top_", .top),
+  2,
+  .pheight
+)
+```
+
+## Proximity enrichments
+
+```{r}
+.d <- list(
+  preds = prepare_predictions_for_plotting(
+    results$IDs_23Q2$benchmarking_with_bacon[c(1, 2, 5, 6, 13, 14)],
+    results$all_predictions_23Q2,
+    1000,
+    "predictions"
+  )$predictions
+)
+
+for (.id in .d$preds[, unique(id)]) {
+  for (.exclude_coex in c(FALSE, TRUE)) {
+    .preds <- .d$preds[id == .id & expression_gene != effect_gene]
+    if (.exclude_coex) {
+      .preds <- .preds[!sorted_pair %in% important_pairs_default$coexpressed_z3]
+    }
+    .facet <- if (.exclude_coex) "no coexpressed pairs" else "with coexpressed pairs"
+    .suffix <- if (.exclude_coex) "_no_coex_z3" else ""
+    .thresholds <- c(0, 1, 5, 10, 15, 20)
+
+    for (.i in seq_len(7)) {
+      if (.i <= 5) {
+        .th1 <- .thresholds[.i]
+        .th2 <- .thresholds[.i + 1]
+        .proximity <- str_c("same arm, ", .th1, "-", .th2, "mbp")
+        .hits <- .preds[eff_chr_arm == exp_chr_arm &
+          distance %between% c(.th1 * 1e6, .th2 * 1e6), .N]
+        .set <- str_c("proximity_", .th1, "_", .th2, "_mbp", .suffix)
+      } else if (.i == 6) {
+        .proximity <- "same arm, >20mbp"
+        .hits <- .preds[eff_chr_arm == exp_chr_arm & distance >= 20 * 1e6, .N]
+        .set <- str_c("proximity_l20_mbp", .suffix)
+      } else {
+        .proximity <- "different arm"
+        .hits <- .preds[eff_chr == exp_chr & eff_chr_arm != exp_chr_arm, .N]
+        .set <- "different_arm"
+      }
+
+      .d$enrichments[[length(.d$enrichments) + 1]] <- data.table(
+        id = .id,
+        name = .d$preds[id == .id, unique(name)],
+        proximity = .proximity,
+        draws = nrow(.preds),
+        whites_drawn = .hits,
+        whites_in_urn = gene_pair_set_stats[
+          gene_space == "default" & gene_pair_set == .set, get("hits")
+        ],
+        urn_size = gene_pair_set_stats[
+          gene_space == "default" & gene_pair_set == .set, get("n_pairs")
+        ],
+        facet = .facet
+      )
+    }
+  }
+}
+
+.d$enrichments <- rbindlist(.d$enrichments)
+.d$enrichments[, FC := (whites_drawn / draws) / (whites_in_urn / urn_size)]
+.d$enrichments[whites_drawn != 0, `:=`(LFC = log2(FC), lower.tail = log2(FC) <= 0)]
+.d$enrichments[, pval := phyper(
+  q = whites_drawn - 1,
+  m = whites_in_urn,
+  k = draws - whites_drawn,
+  n = urn_size - whites_in_urn,
+  lower.tail = lower.tail
+), by = .I][, sign := fcase(
+  pval %between% c(0.01, 0.05), "*",
+  pval %between% c(0.001, 0.01), "**",
+  pval <= 0.001, "***",
+  default = ""
+)]
+
+.d$enrichments[, proximity := factor(proximity, levels = c(
+  "same arm, 0-1mbp", "same arm, 1-5mbp", "same arm, 5-10mbp",
+  "same arm, 10-15mbp", "same arm, 15-20mbp", "same arm, >20mbp",
+  "different arm", "different chromosome"
+))]
+
+for (.n in .d$enrichments[, unique(facet)]) {
+  .d$enrichments[facet == .n] %>%
+    ggplot(aes(proximity, -log10(pval))) +
+    geom_col(position = position_dodge()) +
+    geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "darkgrey") +
+    facet_grid(name ~ .) +
+    theme(
+      legend.position = "bottom",
+      axis.text.x = element_text(angle = 40, hjust = 1),
+      strip.text.y = element_text(angle = 0),
+      strip.background = element_blank()
+    )
+
+  plotsaver(
+    file.path(fig_directory, "reviewer_response_proximity_enrichments"),
+    str_c("proximity_enrichments_", .n),
+    6,
+    8
+  )
+}
 ```
 
 ## Supplementary comparison of Cholesky and PCA

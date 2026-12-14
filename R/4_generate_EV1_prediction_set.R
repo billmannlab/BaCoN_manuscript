@@ -7,16 +7,16 @@ dir.create(.fpath, FALSE, TRUE)
 template <- {
   x <- data.table(
     expression_gene = rep(expression_genes, length(chronos_genes)),
-    effect_gene = rep(chronos_genes, each = length(expression_genes))
+    fitness_gene = rep(chronos_genes, each = length(expression_genes))
   )
 
   x[, `:=`(
     ID = .I,
-    sorted_pair = sort_gene_pairs(expression_gene, effect_gene)
+    sorted_pair = sort_gene_pairs(expression_gene, fitness_gene)
   )]
   x <- x %>% add_prediction_metadata()
   x[, `:=`(
-    self_addiction = expression_gene == effect_gene,
+    self_addiction = expression_gene == fitness_gene,
     neighbor = sorted_pair %in% important_pairs_default$proximity
   )]
 }
@@ -90,9 +90,9 @@ EV1 <- cbind(
     setDT
 )
 
-linreg_scores <- targets::tar_read(linear_regression_dm23Q2_default_CvE)[[
-  "eff1_exp2.lineage"
-]]$scores
+linreg_scores <- CRISPRBaCoN::regression_results(
+  targets::tar_read(linear_regression_dm23Q2_default_CvE)[["eff1_exp2.lineage"]]
+)$scores
 EV1[, linreg_mlog10_pval := as.vector(linreg_scores[expression_genes, chronos_genes])]
 
 message("PCC...")
@@ -104,7 +104,7 @@ EV1[
   `:=`(
     PCC_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |
@@ -137,7 +137,7 @@ EV1[
   `:=`(
     BaCoN_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |
@@ -169,7 +169,7 @@ EV1[
   `:=`(
     ComBat_BaCoN_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |
@@ -201,7 +201,7 @@ EV1[
   `:=`(
     Cholesky_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |
@@ -233,7 +233,7 @@ EV1[
   `:=`(
     Cholesky_BaCoN_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |
@@ -265,7 +265,7 @@ EV1[
   `:=`(
     PCA_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |
@@ -297,7 +297,7 @@ EV1[
   `:=`(
     PCA_BaCoN_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |
@@ -329,7 +329,7 @@ EV1[
   `:=`(
     linreg_FDR = prediction_FDR(
       exp_gene_col = expression_gene,
-      eff_gene_col = effect_gene,
+      eff_gene_col = fitness_gene,
       TP_col = (ensembl |
         ohnologs |
         anvar |

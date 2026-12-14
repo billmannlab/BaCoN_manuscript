@@ -8,7 +8,7 @@ exp_gene_info <- copy(gene_database[, .(
 )])
 
 eff_gene_info <- copy(gene_database[, .(
-  effect_gene = symbol,
+  fitness_gene = symbol,
   eff_chr = chromosome,
   eff_pos = position,
   eff_chr_arm = chromosome_arm
@@ -153,6 +153,7 @@ for (.dmv in dm_versions_to_include) {
     grep("dynamic", ., value = TRUE, invert = TRUE) %>%
     lapply(\(.) {
       x <- readRDS(file.path(.fpaths$predictions, .))
+      if ("effect_gene" %in% names(x)) setnames(x, "effect_gene", "fitness_gene")
       if ("pcc_reference" %in% names(x)) {
         x <- x[order(score, pcc_reference, decreasing = TRUE)]
       } else {
@@ -172,14 +173,14 @@ for (.dmv in dm_versions_to_include) {
     merge(.info, by = "id", all.x = TRUE, sort = FALSE) %>%
     merge(.z_score_info, by = "id", all.x = TRUE, sort = FALSE) %>%
     merge(exp_gene_info, by = "expression_gene", all.x = TRUE, sort = FALSE) %>%
-    merge(eff_gene_info, by = "effect_gene", all.x = TRUE, sort = FALSE)
+    merge(eff_gene_info, by = "fitness_gene", all.x = TRUE, sort = FALSE)
 
   .everything[exp_chr_arm == eff_chr_arm, distance := abs(exp_pos - eff_pos)]
   .everything[, `:=`(
-    self_association = expression_gene == effect_gene,
+    self_association = expression_gene == fitness_gene,
     proximity = sorted_pair %in% important_pairs_complete$proximity,
     proximity_class = fcase(
-      expression_gene == effect_gene                  , "self-addiction"        ,
+      expression_gene == fitness_gene                 , "self-addiction"        ,
       exp_chr_arm == eff_chr_arm & distance <= 1e7    , "same arm, <10mbp"      ,
       exp_chr_arm == eff_chr_arm                      , "same arm, >10mbp"      ,
       exp_chr == eff_chr & exp_chr_arm != eff_chr_arm , "different arm"         ,

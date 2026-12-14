@@ -80,7 +80,7 @@ list(
   ),
   tar_target(
     linear_regression_dm23Q2_complete_CvE_lineage,
-    linear_regression_matrices(
+    linear_regression(
       BufferingPrediction(
         gene_expression_complete,
         chronos_complete,
@@ -94,13 +94,11 @@ list(
   tar_target(
     linear_regression_dm23Q2_dynamic_CvE_lineage,
     map(seq_len(nrow(dynamic_range_combinations)), \(i) {
-      map(linear_regression_dm23Q2_complete_CvE_lineage, \(matrix) {
-        matrix[
-          dynamic_range_combinations$exp_genes[[i]],
-          dynamic_range_combinations$chr_genes[[i]],
-          drop = FALSE
-        ]
-      })
+      subset_regression_prediction(
+        linear_regression_dm23Q2_complete_CvE_lineage,
+        dynamic_range_combinations$exp_genes[[i]],
+        dynamic_range_combinations$chr_genes[[i]]
+      )
     }) |>
       setNames(dynamic_range_combinations$id)
   ),
@@ -108,7 +106,23 @@ list(
     evaluation_dm23Q2_dynamic_CvE,
     map(BaCoN_results_dm23Q2_dynamic_CvE, \(methods) {
       reference <- correlations(methods$default)
-      map(methods, \(object) evaluate_buffering_prediction(object, reference, pairs = 1500))
+      map(methods, \(object) evaluate_buffering_prediction(
+        object, reference, pairs = 1500,
+        true_positive_pairs = evaluation_true_positive_pairs,
+        proximity_pairs = evaluation_proximity_pairs
+      ))
+    })
+  ),
+  tar_target(
+    evaluation_dm23Q2_dynamic_CvE_linreg_lineage,
+    imap(linear_regression_dm23Q2_dynamic_CvE_lineage, \(object, space) {
+      evaluate_buffering_prediction(
+        object, reference = correlations(BaCoN_results_dm23Q2_dynamic_CvE[[space]]$default),
+        pairs = 1500,
+        true_positive_pairs = evaluation_true_positive_pairs,
+        proximity_pairs = evaluation_proximity_pairs,
+        scores = "regression"
+      )$regression
     })
   ),
   tar_target(
@@ -133,11 +147,22 @@ list(
   tar_target(
     linear_regression_dm23Q2_random_CvE_lineage,
     map(dm23Q2_random_CvE, \(prediction) {
-      linear_regression_matrices(
+      linear_regression(
         prediction,
         covariate = "lineage",
         pairs = linear_regression_pair_mask(prediction)
       )
+    })
+  ),
+  tar_target(
+    evaluation_dm23Q2_random_CvE_linreg_lineage,
+    map(linear_regression_dm23Q2_random_CvE_lineage, \(object) {
+      evaluate_buffering_prediction(
+        object, reference = correlations(BaCoN_results_dm23Q2_default_CvE$default),
+        true_positive_pairs = evaluation_true_positive_pairs,
+        proximity_pairs = evaluation_proximity_pairs,
+        scores = "regression"
+      )$regression
     })
   ),
   tar_target(
@@ -168,7 +193,11 @@ list(
     evaluation_dm23Q2_random_CvE,
     map(BaCoN_results_dm23Q2_random_CvE, \(methods) {
       reference <- correlations(methods$default)
-      map(methods, \(object) evaluate_buffering_prediction(object, reference))
+      map(methods, \(object) evaluate_buffering_prediction(
+        object, reference,
+        true_positive_pairs = evaluation_true_positive_pairs,
+        proximity_pairs = evaluation_proximity_pairs
+      ))
     })
   ),
   tar_target(
@@ -182,16 +211,39 @@ list(
     )
   ),
   tar_target(
+    evaluation_true_positive_pairs,
+    c(
+      list(ensembl = ensembl_paralogs$sorted_pair),
+      map(paralog_sets[c("ohnologs", "anvar", "anvar_standard", "ito", "thompson")],
+          \(set) set$sorted_pair)
+    )
+  ),
+  tar_target(
+    evaluation_proximity_pairs,
+    proximity_pairs_ncbi[distance <= 1e7, sorted_pair]
+  ),
+  tar_target(
     linear_regression_dm23Q2_default_CvE,
     list(
-      eff1_exp2 = linear_regression_matrices(dm23Q2_default_CvE),
-      eff1_exp2.lineage = linear_regression_matrices(
+      eff1_exp2 = linear_regression(dm23Q2_default_CvE),
+      eff1_exp2.lineage = linear_regression(
         dm23Q2_default_CvE, covariate = "lineage"
       ),
-      eff1_exp2.growthpattern = linear_regression_matrices(
+      eff1_exp2.growthpattern = linear_regression(
         dm23Q2_default_CvE, covariate = "growthpattern"
       )
     )
+  ),
+  tar_target(
+    evaluation_dm23Q2_default_CvE_linreg,
+    map(linear_regression_dm23Q2_default_CvE, \(object) {
+      evaluate_buffering_prediction(
+        object, reference = correlations(BaCoN_results_dm23Q2_default_CvE$default),
+        true_positive_pairs = evaluation_true_positive_pairs,
+        proximity_pairs = evaluation_proximity_pairs,
+        scores = "regression"
+      )$regression
+    })
   ),
   tar_target(
     BaCoN_results_dm23Q2_default_CvE,
@@ -233,7 +285,11 @@ list(
     {
       reference <- correlations(BaCoN_results_dm23Q2_default_CvE$default)
       map(BaCoN_results_dm23Q2_default_CvE, \(object) {
-        evaluate_buffering_prediction(object, reference, pairs = 10000)
+        evaluate_buffering_prediction(
+          object, reference, pairs = 10000,
+          true_positive_pairs = evaluation_true_positive_pairs,
+          proximity_pairs = evaluation_proximity_pairs
+        )
       })
     }
   ),
@@ -248,7 +304,9 @@ list(
     evaluate_buffering_prediction(
       dm23Q2_default_CvE_SCC,
       correlations(BaCoN_results_dm23Q2_default_CvE$default),
-      pairs = 10000
+      pairs = 10000,
+      true_positive_pairs = evaluation_true_positive_pairs,
+      proximity_pairs = evaluation_proximity_pairs
     )
   ),
   tar_target(
@@ -277,7 +335,11 @@ list(
     {
       reference <- correlations(BaCoN_results_dm23Q2_default_CvE$default)
       map(dm23Q2_default_CvE_correction_factors, \(object) {
-        evaluate_buffering_prediction(object, reference)
+        evaluate_buffering_prediction(
+          object, reference,
+          true_positive_pairs = evaluation_true_positive_pairs,
+          proximity_pairs = evaluation_proximity_pairs
+        )
       })
     }
   ),
@@ -288,7 +350,10 @@ list(
       evaluation_dm23Q2_random_CvE,
       evaluation_dm23Q2_dynamic_CvE,
       evaluation_dm23Q2_default_CvE_SCC,
-      evaluation_dm23Q2_default_CvE_correction_factors
+      evaluation_dm23Q2_default_CvE_correction_factors,
+      evaluation_dm23Q2_default_CvE_linreg,
+      evaluation_dm23Q2_random_CvE_linreg_lineage,
+      evaluation_dm23Q2_dynamic_CvE_linreg_lineage
     )
   )
 )
